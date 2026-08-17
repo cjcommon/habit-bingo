@@ -1,0 +1,10 @@
+{
+  "description": "Track and build healthy habits with a unique bingo-style interface that syncs achievements to your calendar, promoting consistency and reflection.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

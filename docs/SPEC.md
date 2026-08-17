@@ -8,20 +8,33 @@
 
 | 画面 | 役割 |
 |------|------|
-| HomeBingoScreen | 今月ボード、スタンプ |
-| CalendarScreen | 月カレンダー＋直近記録 |
+| HomeScreen | 上半分カレンダー＋下半分ビンゴ（一体） |
+| PeriodTabs | デイリー / ウィークリー / マンスリー切替 |
 | DayDetailSheet | 日ごとの記録確認・取消 |
-| EditCellsScreen | マス編集・テンプレ |
+| EditCellsScreen | 期間ごとのマス編集・テンプレ |
 | BingoCelebration | ビンゴ演出 |
-| SettingsScreen | サイズ・リセット・法務 |
+| SettingsScreen | リセット・法務 |
+
+## レイアウト
+
+- ホームは下タブなし
+- 上半分: 月カレンダー
+- 下半分: ビンゴ盤（期間タブ付き）
 
 ## データ（localStorage・単一ソース）
 
-- `habits[]`: id, label, color, order
-- `board`: month, size, cellIds
-- `stamps[]`: habitId, date（ビンゴもカレンダーもこれ）
-- `bingos[]`: month, at, lines
+- `habits[]`: id, label, color, order, period(`daily`/`weekly`/`monthly`)
+- `board`: month, size, period, cellIds
+- `stamps[]`: habitId, date, period（ビンゴもカレンダーもこれ）
+- `bingos[]`: month, period, at, lines
 - `settings`: size, resetMode
+
+## Backend / Firebase（実験・未接続）
+
+- プロジェクト: `habit-bingo-app`
+- Admin SDK: `backend/src/firebase.ts`
+- コレクション: `habits`, `stamps`, `boards`, `bingos`, `settings`
+- 現行 `apps/web` は API 未接続（localStorage 想定）
 
 ## やらない（V2）
 

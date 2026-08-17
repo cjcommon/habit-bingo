@@ -36,7 +36,21 @@ pnpm install
 pnpm dev    # http://localhost:5173
 ```
 
-MVP は localStorage 完結を想定。バックエンドは必須ではありません。
+MVP の UI は localStorage / 端末内 state で動作します。  
+Firestore 連携は `backend/`（Hono + Firebase Admin）経由で行い、フロントからの直接アクセスはしません。
+
+## Backend / Firebase
+
+プロジェクト: [habit-bingo-app](https://console.firebase.google.com/project/habit-bingo-app/overview)
+
+```bash
+cp backend/.env.example backend/.env
+# サービスアカウントの値を .env に転記
+docker-compose up -d
+curl http://localhost:3001/health
+```
+
+詳細: [backend/README.md](./backend/README.md) / [firebase/README.md](./firebase/README.md)
 
 ## 仕様
 

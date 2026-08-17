@@ -1,8 +1,7 @@
-export type Tab = "bingo" | "calendar";
+export type HabitPeriod = "daily" | "weekly" | "monthly";
 
 export type Screen =
   | "home"
-  | "calendar"
   | "edit-cells"
   | "settings"
   | "privacy"
@@ -15,22 +14,26 @@ export interface Habit {
   label: string;
   color: string;
   order: number;
+  period: HabitPeriod;
 }
 
 export interface Board {
   month: string; // YYYY-MM
   size: BoardSize;
+  period: HabitPeriod;
   cellIds: string[];
 }
 
 /** ビンゴ・カレンダー共通の単一ソース */
 export interface Stamp {
   habitId: string;
-  date: string; // YYYY-MM-DD
+  date: string; // YYYY-MM-DD（週次は週開始日、月次は YYYY-MM-01）
+  period: HabitPeriod;
 }
 
 export interface BingoRecord {
   month: string;
+  period: HabitPeriod;
   at: string; // ISO
   lines: number[][];
 }

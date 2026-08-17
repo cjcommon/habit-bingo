@@ -1,0 +1,120 @@
+@import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap');
+@import 'tailwindcss';
+
+:root {
+  --font-jp: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif;
+  --sage-50: #eef6f1;
+  --sage-100: #d9eee4;
+  --sage-200: #b6ddc8;
+  --sage-300: #8ec4a8;
+  --sage-400: #6aaa8a;
+  --sage-500: #4e8f70;
+  --sage-600: #3c7259;
+  --coral: #e8714a;
+  --coral-dark: #c85834;
+  --coral-light: #f5a68e;
+  --coral-pale: #fdf0eb;
+  --text-dark: #253028;
+  --text-body: #3d5046;
+  --text-muted: #7a9182;
+  --surface: #ffffff;
+  --border: #c5ddd0;
+  --line-hl: #dff0e7;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-jp);
+  background: var(--sage-50);
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font-family: var(--font-jp); }
+input  { font-family: var(--font-jp); }
+
+/* Scrollbars */
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { display: none; }
+
+/* Keyframes */
+@keyframes stampPop {
+  0%   { transform: scale(0.2) rotate(-20deg); opacity: 0; }
+  55%  { transform: scale(1.12) rotate(4deg);  opacity: 1; }
+  100% { transform: scale(1)    rotate(var(--rot, 0deg)); opacity: 1; }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes celebIn {
+  0%   { opacity: 0; transform: scale(0.85); }
+  70%  { transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50%       { opacity: 0.15; transform: scale(1.08); }
+}
+
+@keyframes rotateSlow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.stamp-pop {
+  animation: stampPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.sheet-enter {
+  animation: slideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.celeb-enter {
+  animation: celebIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.fade-up {
+  animation: fadeUp 0.3s ease forwards;
+}
+
+@keyframes miniStampPop {
+  0%   { transform: scale(0); opacity: 0; }
+  65%  { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes confettiFallCW {
+  0%   { opacity: 1; transform: translateY(-24px) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translateY(340px) rotate(430deg) scale(0.65); }
+}
+
+@keyframes confettiFallCCW {
+  0%   { opacity: 1; transform: translateY(-24px) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translateY(300px) rotate(-390deg) scale(0.72); }
+}
+
+@keyframes bounceIn {
+  0%   { transform: scale(0.55) translateY(8px); opacity: 0; }
+  58%  { transform: scale(1.14); opacity: 1; }
+  78%  { transform: scale(0.96); }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes textFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
