@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+:root {
+  --color-sage: #3d6b5a;
+  --color-sage-soft: #e7f0eb;
+  --color-coral: #e07a5f;
+  --color-ink: #1f2a24;
+  --color-muted: #5c6f66;
+  --color-bg: #f4f8f6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP",
+    sans-serif;
+  color: var(--color-ink);
+  background:
+    radial-gradient(circle at top left, #dff0e8 0%, transparent 45%),
+    radial-gradient(circle at bottom right, #fde8e1 0%, transparent 40%),
+    var(--color-bg);
+}

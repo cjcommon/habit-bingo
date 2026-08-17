@@ -1,0 +1,17 @@
+{
+  "name": "habit-bingo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @habit-bingo/web dev",
+    "dev:api": "pnpm --filter @habit-bingo/api dev",
+    "dev:all": "pnpm -r --parallel --filter @habit-bingo/web --filter @habit-bingo/api dev",
+    "build": "pnpm -r build",
+    "build:web": "pnpm --filter @habit-bingo/web build",
+    "build:api": "pnpm --filter @habit-bingo/api build"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
