@@ -2,18 +2,27 @@
 
 プロジェクト: [habit-bingo-app](https://console.firebase.google.com/project/habit-bingo-app/overview)
 
-## バックエンド（Admin SDK）
+端末同期は **Firebase Auth（Googleログイン）+ Firestore** だけで成立します。Hono バックエンドは不要です。
 
-Firestore への読み書きは `backend/` の Hono API が Firebase Admin SDK 経由で行います。
+匿名ログインでは機種変後に同じユーザーとみなせないため、Google アカウントを使います。
 
-- 認証情報: `backend/.env`（`FIREBASE_PROJECT_ID` 等）
-- 初期化: `backend/src/firebase.ts`
-- コレクション: `habits`, `stamps`, `boards`, `bingos`, `settings`
+## コンソールでやること
 
-詳細は [backend/README.md](../backend/README.md) を参照してください。
+1. **Authentication** → サインイン方法 → **Google** を有効化
+2. **Firestore Database** を作成（本番モード可。ルールは次項）
+3. プロジェクトの設定 → マイアプリ → **ウェブアプリ** を追加し、設定値をコピー
+4. Firestore ルールに `firebase/firestore.rules` の内容を貼る（または Firebase CLI でデプロイ）
+5. Authentication → 設定 → 承認済みドメインに `localhost` があることを確認
 
-## フロントエンド（今後）
+## アプリ側
 
-クライアント SDK の設定ファイル（`firebase.json` 等）は、Capacitor 化や Auth 連携時に本ディレクトリへ追加予定です。
+```bash
+cp apps/web/.env.example apps/web/.env
+# apiKey / appId / messagingSenderId などを転記
+```
 
-現時点の React アプリ（`apps/web`）はローカル state / localStorage で動作し、API 経由の永続化は未接続です。
+設定画面の「Googleでログイン」で同期が始まります。データは `users/{uid}/sync/state` に保存されます。
+
+## バックエンド（Admin SDK・任意）
+
+サーバーから管理するときだけ `backend/` を使います。詳細は [backend/README.md](../backend/README.md)。

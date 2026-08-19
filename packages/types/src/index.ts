@@ -9,6 +9,8 @@ export type Screen =
 
 export type BoardSize = 3 | 4;
 
+export type ThemeId = "sage" | "coral" | "ocean" | "lavender" | "autumn";
+
 export interface Habit {
   id: string;
   label: string;
@@ -18,27 +20,35 @@ export interface Habit {
 }
 
 export interface Board {
-  month: string; // YYYY-MM
+  month: string;
   size: BoardSize;
   period: HabitPeriod;
   cellIds: string[];
 }
 
-/** ビンゴ・カレンダー共通の単一ソース */
 export interface Stamp {
   habitId: string;
-  date: string; // YYYY-MM-DD（週次は週開始日、月次は YYYY-MM-01）
+  date: string;
   period: HabitPeriod;
 }
 
 export interface BingoRecord {
   month: string;
   period: HabitPeriod;
-  at: string; // ISO
+  at: string;
   lines: number[][];
+}
+
+export interface ReminderPref {
+  enabled: boolean;
+  time: string;
 }
 
 export interface Settings {
   size: BoardSize;
   resetMode: "monthly" | "manual";
+  reminders: Record<HabitPeriod, ReminderPref>;
+  freeSpace: boolean;
+  reachNotify: boolean;
+  theme: ThemeId;
 }

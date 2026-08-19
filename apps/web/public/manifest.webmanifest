@@ -1,0 +1,19 @@
+{
+  "name": "習慣ビンゴ",
+  "short_name": "習慣ビンゴ",
+  "description": "ビンゴにスタンプするとカレンダーにも残る習慣アプリ",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#eef6f1",
+  "theme_color": "#3c7259",
+  "lang": "ja",
+  "shortcuts": [
+    {
+      "name": "今日の盤",
+      "short_name": "今日の盤",
+      "description": "今日のデイリービンゴを開く",
+      "url": "/?view=today"
+    }
+  ]
+}
