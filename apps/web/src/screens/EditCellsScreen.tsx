@@ -1,0 +1,447 @@
+import { useState } from "react";
+import type { BoardSize, HabitCategoryId, HabitPeriod } from "@habit-bingo/types";
+import {
+  BOARD_SIZE,
+  freeIndexFor,
+  HABIT_CATEGORIES,
+  HABIT_CATEGORY_COLOR,
+  HABIT_CATEGORY_LABEL,
+  PERIOD_LABEL,
+} from "@habit-bingo/types";
+import { HABIT_COLORS, HABIT_LABEL_MAX, HABIT_NOTE_MAX, TEMPLATE_NAME_MAX, TEMPLATES } from "../constants";
+import { cellsFromLabels, cloneCellsAsTemplate, padCells, reorderCells, type HabitCell, type UserTemplate } from "../lib/storage";
+import { styles } from "../theme";
+import { ScreenHeader } from "../components/ScreenHeader";
+
+export function EditCellsScreen({
+  period,
+  habits,
+  onSave,
+  onCancel,
+  freeSpace,
+  boardSize = BOARD_SIZE,
+  userTemplates,
+  onSaveTemplate,
+  onDeleteTemplate,
+}: {
+  period: HabitPeriod;
+  habits: HabitCell[];
+  onSave: (h: HabitCell[]) => void;
+  onCancel: () => void;
+  freeSpace: boolean;
+  boardSize?: BoardSize;
+  userTemplates: UserTemplate[];
+  onSaveTemplate: (name: string, cells: HabitCell[]) => void;
+  onDeleteTemplate: (id: string) => void;
+}) {
+  const freeIdx = freeIndexFor(boardSize);
+  const [draft, setDraft] = useState<HabitCell[]>(habits.map((h) => ({ ...h })));
+  const [showTpl, setShowTpl] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [tplName, setTplName] = useState("");
+
+  function patch(i: number, next: Partial<HabitCell>) {
+    setDraft((prev) => {
+      const copy = [...prev];
+      copy[i] = { ...copy[i], ...next };
+      return copy;
+    });
+  }
+
+  function applyCells(cells: HabitCell[]) {
+    setDraft(cloneCellsAsTemplate(cells, boardSize));
+    setShowTpl(false);
+    setNaming(false);
+  }
+
+  function isFreeCell(i: number) {
+    return freeSpace && freeIdx != null && i === freeIdx;
+  }
+
+  function commitNewTemplate() {
+    const name = tplName.trim();
+    if (!name) {
+      window.alert("テンプレート名を入力してください。");
+      return;
+    }
+    onSaveTemplate(name, draft);
+    setTplName("");
+    setNaming(false);
+  }
+
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+      <ScreenHeader
+        title={`${PERIOD_LABEL[period]}を編集`}
+        onBack={onCancel}
+        right={
+          <button type="button" onClick={() => onSave(draft)} style={styles.headerAction}>
+            保存
+          </button>
+        }
+      />
+
+      <div style={{ flex: 1, overflowY: "auto", background: "white" }}>
+        <div style={{ padding: "12px 16px", borderBottom: "1px solid #eef5f1" }}>
+          <button
+            type="button"
+            onClick={() => setShowTpl((v) => !v)}
+            style={{
+              width: "100%",
+              padding: "12px",
+              borderRadius: 12,
+              border: "1.5px solid #c5ddd0",
+              background: "#f7fbf8",
+              fontFamily: "inherit",
+              fontWeight: 700,
+              fontSize: 13,
+              color: "#4e8f70",
+              cursor: "pointer",
+            }}
+          >
+            テンプレートを使う
+          </button>
+          {showTpl && (
+            <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>プリセット</div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {Object.keys(TEMPLATES).map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() =>
+                      applyCells(cellsFromLabels([...TEMPLATES[name][period]], boardSize))
+                    }
+                    style={{
+                      flex: "1 1 30%",
+                      minWidth: 72,
+                      padding: "10px 0",
+                      borderRadius: 10,
+                      border: "none",
+                      background: "#e8f5ed",
+                      color: "#3c7259",
+                      fontWeight: 800,
+                      fontSize: 12,
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div style={{ fontSize: 11, fontWeight: 800, color: "#a8bfb4", marginTop: 4 }}>
+                マイテンプレート
+              </div>
+              {userTemplates.length === 0 ? (
+                <div style={{ fontSize: 12, color: "#a8bfb4", fontWeight: 600 }}>
+                  まだありません。下のマスを編集して保存できます。
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {userTemplates.map((tpl) => (
+                    <div key={tpl.id} style={{ display: "flex", gap: 6 }}>
+                      <button
+                        type="button"
+                        onClick={() => applyCells(padCells(tpl.cells, boardSize))}
+                        style={{
+                          flex: 1,
+                          textAlign: "left",
+                          padding: "10px 12px",
+                          borderRadius: 10,
+                          border: "1.5px solid #c5ddd0",
+                          background: "#f7fbf8",
+                          color: "#3c7259",
+                          fontWeight: 800,
+                          fontSize: 13,
+                          cursor: "pointer",
+                          fontFamily: "inherit",
+                        }}
+                      >
+                        {tpl.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`「${tpl.name}」を削除しますか？`)) {
+                            onDeleteTemplate(tpl.id);
+                          }
+                        }}
+                        aria-label={`${tpl.name}を削除`}
+                        style={{
+                          width: 40,
+                          borderRadius: 10,
+                          border: "1.5px solid #f0cfc4",
+                          background: "#fdf4f0",
+                          color: "#c85834",
+                          fontWeight: 800,
+                          fontSize: 16,
+                          cursor: "pointer",
+                          fontFamily: "inherit",
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {naming ? (
+                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <input
+                    value={tplName}
+                    maxLength={TEMPLATE_NAME_MAX}
+                    autoFocus
+                    placeholder="名前（例: 朝ルーティン）"
+                    onChange={(e) => setTplName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitNewTemplate();
+                      if (e.key === "Escape") {
+                        setNaming(false);
+                        setTplName("");
+                      }
+                    }}
+                    style={{
+                      flex: 1,
+                      border: "1.5px solid #c5ddd0",
+                      borderRadius: 10,
+                      padding: "10px 12px",
+                      fontSize: 13,
+                      fontFamily: "inherit",
+                      fontWeight: 700,
+                      color: "#253028",
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={commitNewTemplate}
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 10,
+                      border: "none",
+                      background: "#4e8f70",
+                      color: "white",
+                      fontWeight: 800,
+                      fontSize: 12,
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    保存
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNaming(false);
+                      setTplName("");
+                    }}
+                    style={{
+                      padding: "10px 10px",
+                      borderRadius: 10,
+                      border: "none",
+                      background: "#eef6f1",
+                      color: "#7a9182",
+                      fontWeight: 800,
+                      fontSize: 12,
+                      cursor: "pointer",
+                      fontFamily: "inherit",
+                    }}
+                  >
+                    やめる
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setNaming(true)}
+                  style={{
+                    width: "100%",
+                    padding: "10px 0",
+                    borderRadius: 10,
+                    border: "1.5px dashed #8ec4a8",
+                    background: "white",
+                    color: "#4e8f70",
+                    fontWeight: 800,
+                    fontSize: 12,
+                    cursor: "pointer",
+                    fontFamily: "inherit",
+                  }}
+                >
+                  この盤を新しいテンプレートにする
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {draft.map((cell, i) => (
+          <div
+            key={i}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              padding: "10px 16px",
+              gap: 6,
+              borderBottom: "1px solid #f2f8f4",
+              background: isFreeCell(i) ? "#f4faf6" : cell.frozen ? "#f3f5f4" : "white",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 10, fontWeight: 800, color: "#c5ddd0", width: 14 }}>{i + 1}</span>
+              <div
+                style={{
+                  width: 10,
+                  height: 10,
+                  borderRadius: "50%",
+                  background: cell.category
+                    ? HABIT_CATEGORY_COLOR[cell.category]
+                    : HABIT_COLORS[i % HABIT_COLORS.length],
+                }}
+              />
+              <input
+                value={isFreeCell(i) ? "FREE" : cell.label}
+                maxLength={HABIT_LABEL_MAX}
+                placeholder="習慣名"
+                disabled={isFreeCell(i)}
+                onChange={(e) => patch(i, { label: e.target.value })}
+                style={{
+                  flex: 1,
+                  border: "none",
+                  outline: "none",
+                  fontSize: 15,
+                  fontWeight: 700,
+                  color: "#253028",
+                  fontFamily: "inherit",
+                  background: "transparent",
+                }}
+              />
+              <div style={{ display: "flex", gap: 2 }}>
+                <button
+                  type="button"
+                  disabled={i === 0}
+                  onClick={() => setDraft((prev) => reorderCells(prev, i, i - 1))}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    border: "1px solid #e4efe8",
+                    background: i === 0 ? "#f7fbf8" : "white",
+                    color: "#4e8f70",
+                    fontWeight: 800,
+                    cursor: i === 0 ? "default" : "pointer",
+                    fontFamily: "inherit",
+                  }}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  disabled={i === draft.length - 1}
+                  onClick={() => setDraft((prev) => reorderCells(prev, i, i + 1))}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 8,
+                    border: "1px solid #e4efe8",
+                    background: i === draft.length - 1 ? "#f7fbf8" : "white",
+                    color: "#4e8f70",
+                    fontWeight: 800,
+                    cursor: i === draft.length - 1 ? "default" : "pointer",
+                    fontFamily: "inherit",
+                  }}
+                >
+                  ↓
+                </button>
+              </div>
+            </div>
+            {!isFreeCell(i) && (
+              <>
+                <div style={{ display: "flex", gap: 8, paddingLeft: 36 }}>
+                  <input
+                    value={cell.note}
+                    maxLength={HABIT_NOTE_MAX}
+                    placeholder="メモ（例: 2L）"
+                    onChange={(e) => patch(i, { note: e.target.value })}
+                    style={{
+                      flex: 1,
+                      border: "1px solid #e4efe8",
+                      borderRadius: 8,
+                      padding: "6px 8px",
+                      fontSize: 12,
+                      fontFamily: "inherit",
+                      color: "#3d5046",
+                    }}
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    max={99}
+                    value={cell.goal || ""}
+                    placeholder="回数"
+                    onChange={(e) => patch(i, { goal: Number(e.target.value) || 0 })}
+                    style={{
+                      width: 72,
+                      border: "1px solid #e4efe8",
+                      borderRadius: 8,
+                      padding: "6px 8px",
+                      fontSize: 12,
+                      fontFamily: "inherit",
+                      color: "#3d5046",
+                    }}
+                  />
+                </div>
+                <div style={{ display: "flex", gap: 6, paddingLeft: 36, flexWrap: "wrap", alignItems: "center" }}>
+                  <select
+                    value={cell.category ?? ""}
+                    onChange={(e) =>
+                      patch(i, {
+                        category: (e.target.value || null) as HabitCategoryId | null,
+                      })
+                    }
+                    style={{
+                      border: "1px solid #e4efe8",
+                      borderRadius: 8,
+                      padding: "6px 8px",
+                      fontSize: 12,
+                      fontFamily: "inherit",
+                      color: "#3d5046",
+                      background: "white",
+                    }}
+                  >
+                    <option value="">カテゴリなし</option>
+                    {HABIT_CATEGORIES.map((id) => (
+                      <option key={id} value={id}>
+                        {HABIT_CATEGORY_LABEL[id]}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => patch(i, { frozen: !cell.frozen })}
+                    style={{
+                      border: cell.frozen ? "none" : "1px solid #c5ddd0",
+                      borderRadius: 8,
+                      padding: "6px 10px",
+                      background: cell.frozen ? "#7a9182" : "white",
+                      color: cell.frozen ? "white" : "#3c7259",
+                      fontWeight: 800,
+                      fontSize: 12,
+                      fontFamily: "inherit",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {cell.frozen ? "凍結中" : "凍結する"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        ))}
+
+        <div style={{ padding: "14px 16px", fontSize: 11, color: "#a8bfb4", fontWeight: 600 }}>
+          カテゴリ色はカレンダーの点にも反映されます。凍結マスはタップできません。
+        </div>
+      </div>
+    </div>
+  );
+}

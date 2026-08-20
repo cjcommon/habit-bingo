@@ -1,11 +1,6 @@
-import type { HabitPeriod, ReminderPref } from "@habit-bingo/types";
+import type { HabitPeriod, ReminderPref, ReminderSlot, ReminderSlotId } from "@habit-bingo/types";
+import { PERIOD_LABEL, REMINDER_SLOT_LABEL } from "@habit-bingo/types";
 import { lastDayOfMonthKey, toDateKey } from "@habit-bingo/utils";
-
-const PERIOD_LABEL: Record<HabitPeriod, string> = {
-  daily: "デイリー",
-  weekly: "ウィークリー",
-  monthly: "マンスリー",
-};
 
 function parseTime(time: string): { hours: number; minutes: number } {
   const [h, m] = time.split(":").map(Number);
@@ -14,7 +9,7 @@ function parseTime(time: string): { hours: number; minutes: number } {
 
 function isReminderDay(period: HabitPeriod, now = new Date()): boolean {
   if (period === "daily") return true;
-  if (period === "weekly") return now.getDay() === 0; // 日曜
+  if (period === "weekly") return now.getDay() === 0;
   return toDateKey(now) === lastDayOfMonthKey(now);
 }
 
@@ -26,6 +21,14 @@ export function isReminderDue(
   if (!pref.enabled) return false;
   if (!isReminderDay(period, now)) return false;
   const { hours, minutes } = parseTime(pref.time);
+  const due = new Date(now);
+  due.setHours(hours, minutes, 0, 0);
+  return now.getTime() >= due.getTime();
+}
+
+export function isSlotDue(slot: ReminderSlot, now = new Date()): boolean {
+  if (!slot.enabled) return false;
+  const { hours, minutes } = parseTime(slot.time);
   const due = new Date(now);
   due.setHours(hours, minutes, 0, 0);
   return now.getTime() >= due.getTime();
@@ -64,6 +67,15 @@ export function msUntilReminder(
   return last.getTime() - now.getTime();
 }
 
+export function msUntilSlot(slot: ReminderSlot, now = new Date()): number | null {
+  if (!slot.enabled) return null;
+  const { hours, minutes } = parseTime(slot.time);
+  const next = new Date(now);
+  next.setHours(hours, minutes, 0, 0);
+  if (next.getTime() <= now.getTime()) next.setDate(next.getDate() + 1);
+  return next.getTime() - now.getTime();
+}
+
 export async function requestNotifyPermission(): Promise<boolean> {
   if (typeof Notification === "undefined") return false;
   if (Notification.permission === "granted") return true;
@@ -92,6 +104,15 @@ export function sendReminderNotification(
   );
 }
 
+export function sendSlotNotification(slotId: ReminderSlotId, remaining: number): void {
+  const label = REMINDER_SLOT_LABEL[slotId];
+  sendAppNotification(
+    remaining <= 0
+      ? `${label}の目標は達成済みです`
+      : `${label}のリマインダー — 残り${remaining}マス`,
+  );
+}
+
 export function sendReachNotification(period: HabitPeriod, reachCount: number): void {
   sendAppNotification(
     `${PERIOD_LABEL[period]} リーチ×${reachCount} — あと1マスでビンゴ`,
@@ -102,4 +123,11 @@ export function reminderBody(period: HabitPeriod, remaining: number): string {
   return remaining <= 0
     ? `${PERIOD_LABEL[period]}は達成済みです`
     : `${PERIOD_LABEL[period]}のリマインダー — 残り${remaining}マス`;
+}
+
+export function slotReminderBody(slotId: ReminderSlotId, remaining: number): string {
+  const label = REMINDER_SLOT_LABEL[slotId];
+  return remaining <= 0
+    ? `${label}の目標は達成済みです`
+    : `${label}のリマインダー — 残り${remaining}マス`;
 }

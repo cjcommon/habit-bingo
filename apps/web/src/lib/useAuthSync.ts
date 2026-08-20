@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import { isFirebaseConfigured } from "./firebase";
 import {
+  deleteAccountAndCloud,
+  deleteCloudState,
   pullCloudState,
   pushCloudState,
   signInWithGoogle,
@@ -9,21 +11,21 @@ import {
   subscribeCloudState,
   watchAuth,
 } from "./sync";
-import type { AppPersist } from "./storage";
+import type { RootStore } from "./storage";
 
 export type SyncStatus = "idle" | "offline" | "syncing" | "synced" | "error";
 
 export function useAuthSync(
-  persist: AppPersist,
-  applyPersist: (next: AppPersist) => void,
+  root: RootStore,
+  applyRoot: (next: RootStore) => void,
 ) {
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<SyncStatus>(
     isFirebaseConfigured() ? "idle" : "offline",
   );
   const [error, setError] = useState<string>("");
-  const persistRef = useRef(persist);
-  persistRef.current = persist;
+  const rootRef = useRef(root);
+  rootRef.current = root;
   const lastCloudAt = useRef(0);
   const skipNextPush = useRef(false);
   const [ready, setReady] = useState(false);
@@ -41,14 +43,14 @@ export function useAuthSync(
       setStatus("syncing");
       try {
         const remote = await pullCloudState(nextUser.uid);
-        const local = persistRef.current;
+        const local = rootRef.current;
         const localAt = local.updatedAt ?? 0;
         if (!remote) {
           lastCloudAt.current = await pushCloudState(nextUser.uid, local);
         } else if (remote.updatedAt > localAt) {
           skipNextPush.current = true;
           lastCloudAt.current = remote.updatedAt;
-          applyPersist({ ...remote.payload, updatedAt: remote.updatedAt });
+          applyRoot({ ...remote.payload, updatedAt: remote.updatedAt });
         } else {
           lastCloudAt.current = await pushCloudState(nextUser.uid, local);
         }
@@ -59,7 +61,7 @@ export function useAuthSync(
         setError(err instanceof Error ? err.message : "同期に失敗しました");
       }
     });
-  }, [applyPersist]);
+  }, [applyRoot]);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -67,10 +69,10 @@ export function useAuthSync(
       if (doc.updatedAt <= lastCloudAt.current) return;
       lastCloudAt.current = doc.updatedAt;
       skipNextPush.current = true;
-      applyPersist({ ...doc.payload, updatedAt: doc.updatedAt });
+      applyRoot({ ...doc.payload, updatedAt: doc.updatedAt });
       setStatus("synced");
     });
-  }, [user, applyPersist]);
+  }, [user, applyRoot]);
 
   useEffect(() => {
     if (!user || !ready) return undefined;
@@ -80,7 +82,7 @@ export function useAuthSync(
     }
     const timer = window.setTimeout(() => {
       setStatus("syncing");
-      pushCloudState(user.uid, persistRef.current)
+      pushCloudState(user.uid, rootRef.current)
         .then((at) => {
           lastCloudAt.current = at;
           setStatus("synced");
@@ -91,7 +93,7 @@ export function useAuthSync(
         });
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [user, persist, ready]);
+  }, [user, root, ready]);
 
   async function login() {
     setError("");
@@ -110,6 +112,34 @@ export function useAuthSync(
     setStatus("idle");
   }
 
+  async function wipeCloudOnly() {
+    if (!user) return;
+    await deleteCloudState(user.uid);
+    lastCloudAt.current = 0;
+  }
+
+  /** Prevent the next local change from overwriting cloud (e.g. local-only wipe). */
+  function suppressNextPush() {
+    skipNextPush.current = true;
+  }
+
+  async function deleteAccount() {
+    setError("");
+    setStatus("syncing");
+    try {
+      const result = await deleteAccountAndCloud();
+      setUser(null);
+      setReady(false);
+      setStatus("idle");
+      return result;
+    } catch (err) {
+      setStatus("error");
+      const message = err instanceof Error ? err.message : "アカウント削除に失敗しました";
+      setError(message);
+      throw err;
+    }
+  }
+
   return {
     configured: isFirebaseConfigured(),
     user,
@@ -117,5 +147,8 @@ export function useAuthSync(
     error,
     login,
     logout,
+    wipeCloudOnly,
+    suppressNextPush,
+    deleteAccount,
   };
 }
