@@ -46,7 +46,7 @@ export function DayDetailSheet({
           width: "100%",
           background: "#fff",
           borderRadius: "20px 20px 0 0",
-          padding: "10px 20px 28px",
+          padding: "10px 20px calc(28px + var(--app-pad-bottom))",
           maxHeight: "55%",
           overflowY: "auto",
         }}

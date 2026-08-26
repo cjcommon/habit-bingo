@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { BoardSize, HabitPeriod, ReminderSlotId, Screen, Settings } from "@habit-bingo/types";
+import type {
+  AchievementId,
+  BoardSize,
+  DifficultyId,
+  HabitPeriod,
+  ReminderSlotId,
+  Screen,
+  Settings,
+} from "@habit-bingo/types";
 import {
   cellCount,
   freeIndexFor,
@@ -10,6 +18,13 @@ import {
   REMINDER_SLOTS,
 } from "@habit-bingo/types";
 import {
+  collectStampedCategories,
+  evaluateAchievements,
+  isPerfectDay,
+  unlockAchievements,
+  type AchievementMap,
+} from "./achievements";
+import {
   calcStreak,
   completedLines,
   currentPeriodKeys,
@@ -19,7 +34,7 @@ import {
   remainingCells,
   todaySummaryLine,
 } from "@habit-bingo/utils";
-import { DEFAULT_HABITS } from "../constants";
+import { DEFAULT_HABITS, TEMPLATES } from "../constants";
 import { visibleStamps } from "./bingo";
 import {
   nextStampPress,
@@ -46,7 +61,9 @@ import {
 } from "./reminders";
 import {
   activeProfile as getActiveProfile,
+  applyDifficultyPreset,
   applyTheme,
+  cellsFromLabels,
   clearLocalStorage,
   coerceRoot,
   createDefaultRoot,
@@ -55,11 +72,15 @@ import {
   deepCloneStamps,
   DEFAULT_SETTINGS,
   EMPTY_STAMPS,
+  inferDifficulty,
   loadRoot,
   mergeSettings,
   newProfileId,
+  normalizeAchievements,
+  normalizeDailySkips,
   normalizeHabits,
   normalizeUserTemplates,
+  padCells,
   resizeHabitsByPeriod,
   resizeStampsByPeriod,
   saveRoot,
@@ -123,6 +144,16 @@ export function useHabitBingo() {
   >(initialData.lastReminderSent ?? {});
   const [boardHistory, setBoardHistory] = useState<BoardArchive[]>(initialData.boardHistory ?? []);
   const [userTemplates, setUserTemplates] = useState<UserTemplate[]>(initialData.userTemplates ?? []);
+  const [dailySkips, setDailySkips] = useState<Record<string, number[]>>(
+    normalizeDailySkips(initialData.dailySkips),
+  );
+  const [achievements, setAchievements] = useState<AchievementMap>(
+    normalizeAchievements(initialData.achievements),
+  );
+  const [lifetimeBingoLines, setLifetimeBingoLines] = useState(
+    Math.max(0, Number(initialData.lifetimeBingoLines) || 0),
+  );
+  const [newAchievement, setNewAchievement] = useState<AchievementId | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [celeb, setCeleb] = useState<{ line: number[]; count: number } | null>(null);
   const [resetPeriod, setResetPeriod] = useState<HabitPeriod | null>(null);
@@ -170,9 +201,24 @@ export function useHabitBingo() {
       lastReminderSent,
       boardHistory,
       userTemplates,
+      dailySkips,
+      achievements,
+      lifetimeBingoLines,
       updatedAt: Date.now(),
     }),
-    [habitsByPeriod, stampsByPeriod, periodKeys, dailyLog, settings, lastReminderSent, boardHistory, userTemplates],
+    [
+      habitsByPeriod,
+      stampsByPeriod,
+      periodKeys,
+      dailyLog,
+      settings,
+      lastReminderSent,
+      boardHistory,
+      userTemplates,
+      dailySkips,
+      achievements,
+      lifetimeBingoLines,
+    ],
   );
 
   const root = useMemo<RootStore>(
@@ -197,6 +243,10 @@ export function useHabitBingo() {
     setLastReminderSent(next.lastReminderSent ?? {});
     setBoardHistory(next.boardHistory ?? []);
     setUserTemplates(normalizeUserTemplates(next.userTemplates));
+    setDailySkips(normalizeDailySkips(next.dailySkips));
+    setAchievements(normalizeAchievements(next.achievements));
+    setLifetimeBingoLines(Math.max(0, Number(next.lifetimeBingoLines) || 0));
+    setNewAchievement(null);
     setUndoStack([]);
   }, []);
 
@@ -325,8 +375,14 @@ export function useHabitBingo() {
     () => completedLines(dailyShown, boardSize).length,
     [dailyShown, boardSize],
   );
+  const todaySkips = dailySkips[todayKey()] ?? [];
+  const todaySkipSet = useMemo(() => new Set(todaySkips), [todaySkips]);
   const dailyDone = Object.keys(dailyShown).length;
-  const summary = todaySummaryLine(dailyDone, totalCells);
+  const dailyEffectiveDone = Math.min(
+    totalCells,
+    new Set([...Object.keys(dailyShown).map(Number), ...todaySkips]).size,
+  );
+  const summary = todaySummaryLine(dailyEffectiveDone, totalCells);
 
   const weekShown = useMemo(
     () =>
@@ -360,28 +416,37 @@ export function useHabitBingo() {
     () => lastNDayStats(dailyLog, 14, totalCells, settings.restDays),
     [dailyLog, settings.restDays, totalCells],
   );
+  const weekStats = useMemo(
+    () => lastNDayStats(dailyLog, 7, totalCells, settings.restDays),
+    [dailyLog, settings.restDays, totalCells],
+  );
 
   const isRestToday = settings.restDays.includes(todayKey());
   const targetMet =
     settings.targetLines <= 0 ? null : dailyLines >= settings.targetLines;
 
   function remainingFor(p: HabitPeriod): number {
-    return remainingCells(
-      visibleStamps(
-        stampsByPeriod[p],
-        settings.freeSpace,
-        p,
-        settings.weekStart,
-        boardSize,
-      ),
-      totalCells,
+    const shown = visibleStamps(
+      stampsByPeriod[p],
+      settings.freeSpace,
+      p,
+      settings.weekStart,
+      boardSize,
     );
+    let rem = remainingCells(shown, totalCells);
+    if (p === "daily") {
+      for (const i of todaySkips) {
+        if (!(i in shown)) rem = Math.max(0, rem - 1);
+      }
+    }
+    return rem;
   }
 
   function toggleDailyCell(i: number) {
     if (freeIdx != null && settings.freeSpace && i === freeIdx) return;
     const cell = habitsByPeriod.daily[i];
     if (!cell || cell.frozen) return;
+    if (todaySkipSet.has(i)) return;
     pushUndo();
     const { nextOn, nextTimes } = nextStampPress(cell, i in stampsByPeriod.daily);
     setHabitsByPeriod((prev) => setCellTimes(prev, "daily", i, nextTimes));
@@ -395,8 +460,10 @@ export function useHabitBingo() {
         boardSize,
       );
       const lines = completedLines(shown, boardSize).length;
+      const prevLines = completedLines(dailyShown, boardSize).length;
       if (nextOn) {
-        if (lines > completedLines(dailyShown, boardSize).length) {
+        if (lines > prevLines) {
+          setLifetimeBingoLines((n) => n + (lines - prevLines));
           feedbackBingo(settings.feedbackSound, settings.feedbackHaptic);
         } else {
           feedbackStamp(settings.feedbackSound, settings.feedbackHaptic);
@@ -512,6 +579,58 @@ export function useHabitBingo() {
     setResetPeriod(p);
   }
 
+  function restoreArchive(item: BoardArchive) {
+    const p = item.period;
+    const size = item.size ?? settings.size;
+    pushUndo();
+    const key = periodKeys[p] || periodKey(p, new Date(), settings.weekStart);
+    const current: BoardArchive = {
+      id: `${p}-${key}-${Date.now()}`,
+      period: p,
+      key,
+      stamps: { ...stampsByPeriod[p] },
+      habits: habitsByPeriod[p].map((h) => ({ ...h })),
+      savedAt: new Date().toISOString(),
+      size: settings.size,
+    };
+    setBoardHistory((prev) =>
+      [current, ...prev.filter((h) => h.id !== item.id)].slice(0, MAX_BOARD_HISTORY),
+    );
+
+    if (size !== settings.size) {
+      const nextHabits = resizeHabitsByPeriod(habitsByPeriod, size);
+      nextHabits[p] = padCells(
+        item.habits.map((h) => ({ ...h })),
+        size,
+      );
+      setHabitsByPeriod(nextHabits);
+      setStampsByPeriod(
+        resizeStampsByPeriod(
+          { ...stampsByPeriod, [p]: { ...item.stamps } },
+          size,
+          settings.freeSpace,
+          todayKey(),
+        ),
+      );
+      setSettings((prev) => ({ ...prev, size, difficulty: "custom" }));
+    } else {
+      setHabitsByPeriod((prev) => ({
+        ...prev,
+        [p]: padCells(
+          item.habits.map((h) => ({ ...h })),
+          size,
+        ),
+      }));
+      setStampsByPeriod((prev) => ({
+        ...prev,
+        [p]: { ...item.stamps },
+      }));
+    }
+    setPeriod(p);
+    setScreen("home");
+    window.alert("過去の盤を復元しました");
+  }
+
   function toggleRestDay(day: string) {
     setSettings((prev) => {
       const has = prev.restDays.includes(day);
@@ -574,7 +693,7 @@ export function useHabitBingo() {
     const record: ProfileRecord = {
       id,
       name: trimmed,
-      data: createEmptyPersist(DEFAULT_HABITS),
+      data: createEmptyPersist(DEFAULT_HABITS, { onboardingDone: true }),
     };
     const synced = profiles.map((p) =>
       p.id === activeProfileId ? { ...p, data: persist } : p,
@@ -608,7 +727,79 @@ export function useHabitBingo() {
     }
   }
 
-  function setBoardSize(next: BoardSize) {
+  function toggleSkipToday(index: number) {
+    const today = todayKey();
+    if (freeIdx != null && settings.freeSpace && index === freeIdx) return;
+    const cell = habitsByPeriod.daily[index];
+    if (!cell || cell.frozen) return;
+    pushUndo();
+    setDailySkips((prev) => {
+      const cur = new Set(prev[today] ?? []);
+      if (cur.has(index)) cur.delete(index);
+      else cur.add(index);
+      const next = { ...prev };
+      if (cur.size === 0) delete next[today];
+      else next[today] = [...cur].sort((a, b) => a - b);
+      return next;
+    });
+    // skip にしたらスタンプは外す
+    setStampsByPeriod((prev) => {
+      if (!(index in prev.daily)) return prev;
+      const daily = { ...prev.daily };
+      delete daily[index];
+      return { ...prev, daily };
+    });
+    setDailyLog((prev) => {
+      const list = (prev[today] ?? []).filter((i) => i !== index);
+      const next = { ...prev };
+      if (list.length === 0) delete next[today];
+      else next[today] = list;
+      return next;
+    });
+  }
+
+  function setDifficulty(id: DifficultyId) {
+    if (id === "custom") {
+      setSettings((prev) => ({ ...prev, difficulty: "custom" }));
+      return;
+    }
+    setSettings((prev) => applyDifficultyPreset(prev, id));
+  }
+
+  function patchSettings(next: Settings) {
+    const withDiff =
+      next.freeSpace !== settings.freeSpace || next.targetLines !== settings.targetLines
+        ? { ...next, difficulty: inferDifficulty(next) }
+        : next;
+    setSettings(withDiff);
+  }
+
+  function completeOnboarding(opts: { size: BoardSize; templateName: string | null }) {
+    let habits = habitsByPeriod;
+    if (opts.templateName && TEMPLATES[opts.templateName]) {
+      const tpl = TEMPLATES[opts.templateName];
+      habits = {
+        daily: cellsFromLabels(tpl.daily, opts.size),
+        weekly: cellsFromLabels(tpl.weekly, opts.size),
+        monthly: cellsFromLabels(tpl.monthly, opts.size),
+      };
+      setHabitsByPeriod(habits);
+    } else if (opts.size !== settings.size) {
+      habits = resizeHabitsByPeriod(habitsByPeriod, opts.size);
+      setHabitsByPeriod(habits);
+    }
+    const dateKey = todayKey();
+    setStampsByPeriod((prev) =>
+      resizeStampsByPeriod(prev, opts.size, settings.freeSpace, dateKey),
+    );
+    setSettings((prev) => ({
+      ...prev,
+      size: opts.size,
+      onboardingDone: true,
+    }));
+  }
+
+    function setBoardSize(next: BoardSize) {
     if (next === settings.size) return;
     if (
       !window.confirm(
@@ -691,6 +882,36 @@ export function useHabitBingo() {
     }
   }
 
+  useEffect(() => {
+    const newly = evaluateAchievements({
+      streak,
+      lifetimeBingoLines,
+      hasAnyStamp: Object.keys(dailyLog).length > 0,
+      perfectDay: isPerfectDay(
+        habitsByPeriod.daily,
+        dailyShown,
+        todaySkips,
+        settings.freeSpace,
+        boardSize,
+      ),
+      stampedCategories: collectStampedCategories(habitsByPeriod.daily, dailyLog),
+      unlocked: achievements,
+    });
+    if (newly.length === 0) return;
+    setAchievements((prev) => unlockAchievements(prev, newly));
+    setNewAchievement(newly[0]);
+  }, [
+    streak,
+    lifetimeBingoLines,
+    dailyLog,
+    dailyShown,
+    todaySkips,
+    habitsByPeriod.daily,
+    settings.freeSpace,
+    boardSize,
+    achievements,
+  ]);
+
   return {
     isTodayView,
     screen,
@@ -704,8 +925,21 @@ export function useHabitBingo() {
     dailyLog,
     setDailyLog,
     settings,
-    setSettings,
+    setSettings: patchSettings,
+    setDifficulty,
     setBoardSize,
+    completeOnboarding,
+    dailySkips,
+    todaySkips,
+    toggleSkipToday,
+    achievements,
+    newAchievement,
+    dismissAchievement: () => setNewAchievement(null),
+    lifetimeBingoLines,
+    recordBingoLines: (gained: number) => {
+      if (gained > 0) setLifetimeBingoLines((n) => n + gained);
+    },
+    dailyEffectiveDone,
     boardHistory,
     userTemplates,
     selectedDay,
@@ -733,6 +967,7 @@ export function useHabitBingo() {
     undo,
     canUndo: undoStack.length > 0,
     manualReset,
+    restoreArchive,
     toggleRestDay,
     isRestToday,
     dailyLines,
@@ -741,6 +976,7 @@ export function useHabitBingo() {
     monthLines,
     targetMet,
     dayStats,
+    weekStats,
     persist,
     profiles,
     activeProfileId,

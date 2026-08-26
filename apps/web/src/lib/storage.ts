@@ -1,5 +1,7 @@
 import type {
+  AchievementId,
   BoardSize,
+  DifficultyId,
   HabitCategoryId,
   HabitPeriod,
   ReminderPref,
@@ -11,6 +13,7 @@ import type {
 import {
   BOARD_SIZE,
   cellCount,
+  DIFFICULTY_PRESETS,
   freeIndexFor,
   isBoardSize,
   isHabitCategory,
@@ -20,6 +23,7 @@ import {
   REMINDER_SLOTS,
 } from "@habit-bingo/types";
 import { emptyPeriodKeys } from "@habit-bingo/utils";
+import type { AchievementMap } from "./achievements";
 
 const KEY = "habitbingo:v1";
 
@@ -70,6 +74,10 @@ export type AppPersist = {
   lastReminderSent: Partial<Record<HabitPeriod | ReminderSlotId, string>>;
   boardHistory?: BoardArchive[];
   userTemplates?: UserTemplate[];
+  /** 日付 → 今日だけ休みのマス index */
+  dailySkips?: Record<string, number[]>;
+  achievements?: AchievementMap;
+  lifetimeBingoLines?: number;
   updatedAt?: number;
 };
 
@@ -98,7 +106,36 @@ export const DEFAULT_SETTINGS: Settings = {
   targetLines: 1,
   restDays: [],
   dailySlots: DEFAULT_DAILY_SLOTS,
+  difficulty: "easy",
+  onboardingDone: true,
 };
+
+function isDifficulty(value: unknown): value is DifficultyId {
+  return value === "easy" || value === "normal" || value === "hard" || value === "custom";
+}
+
+export function applyDifficultyPreset(
+  settings: Settings,
+  difficulty: Exclude<DifficultyId, "custom">,
+): Settings {
+  const preset = DIFFICULTY_PRESETS[difficulty];
+  return {
+    ...settings,
+    difficulty,
+    freeSpace: preset.freeSpace,
+    targetLines: preset.targetLines,
+  };
+}
+
+export function inferDifficulty(settings: Settings): DifficultyId {
+  for (const id of ["easy", "normal", "hard"] as const) {
+    const p = DIFFICULTY_PRESETS[id];
+    if (settings.freeSpace === p.freeSpace && settings.targetLines === p.targetLines) {
+      return id;
+    }
+  }
+  return "custom";
+}
 
 export const EMPTY_STAMPS: StampsByPeriod = {
   daily: {},
@@ -131,6 +168,18 @@ export function mergeSettings(raw?: Partial<Settings> | Settings): Settings {
     targetLines: Math.max(0, Math.min(8, raw?.targetLines ?? DEFAULT_SETTINGS.targetLines)),
     restDays: Array.isArray(raw?.restDays) ? raw!.restDays.filter((d) => typeof d === "string") : [],
     dailySlots: slots,
+    difficulty: isDifficulty(raw?.difficulty)
+      ? raw!.difficulty
+      : inferDifficulty({
+          ...DEFAULT_SETTINGS,
+          freeSpace: raw?.freeSpace ?? DEFAULT_SETTINGS.freeSpace,
+          targetLines: Math.max(
+            0,
+            Math.min(8, raw?.targetLines ?? DEFAULT_SETTINGS.targetLines),
+          ),
+        }),
+    // 既存データはオンボーディング済み扱い。新規のみ false を明示する
+    onboardingDone: raw?.onboardingDone ?? true,
   };
 }
 
@@ -372,16 +421,31 @@ export function newProfileId(): string {
   return `p-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-export function createEmptyPersist(habits: HabitsByPeriod): AppPersist {
+export function createEmptyPersist(
+  habits: HabitsByPeriod,
+  opts?: { onboardingDone?: boolean },
+): AppPersist {
   return {
     habitsByPeriod: normalizeHabits(habits),
     stampsByPeriod: { daily: {}, weekly: {}, monthly: {} },
     periodKeys: emptyPeriodKeys(),
     dailyLog: {},
-    settings: { ...DEFAULT_SETTINGS, reminders: { ...DEFAULT_REMINDERS }, dailySlots: { ...DEFAULT_DAILY_SLOTS }, restDays: [] },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      reminders: { ...DEFAULT_REMINDERS },
+      dailySlots: { ...DEFAULT_DAILY_SLOTS },
+      restDays: [],
+      onboardingDone: opts?.onboardingDone ?? false,
+      difficulty: "easy",
+      freeSpace: true,
+      targetLines: 1,
+    },
     lastReminderSent: {},
     boardHistory: [],
     userTemplates: [],
+    dailySkips: {},
+    achievements: {},
+    lifetimeBingoLines: 0,
     updatedAt: Date.now(),
   };
 }
@@ -404,8 +468,30 @@ export function normalizePersist(raw: Partial<AppPersist>, habitsFallback: Habit
     lastReminderSent: raw.lastReminderSent ?? {},
     boardHistory: normalizeBoardHistory(raw.boardHistory),
     userTemplates: normalizeUserTemplates(raw.userTemplates),
+    dailySkips: normalizeDailySkips(raw.dailySkips),
+    achievements: normalizeAchievements(raw.achievements),
+    lifetimeBingoLines: Math.max(0, Number(raw.lifetimeBingoLines) || 0),
     updatedAt: raw.updatedAt ?? Date.now(),
   };
+}
+
+export function normalizeDailySkips(raw: unknown): Record<string, number[]> {
+  if (!raw || typeof raw !== "object") return {};
+  const out: Record<string, number[]> = {};
+  for (const [day, list] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(list)) continue;
+    out[day] = list.filter((n): n is number => typeof n === "number" && Number.isFinite(n));
+  }
+  return out;
+}
+
+export function normalizeAchievements(raw: unknown): AchievementMap {
+  if (!raw || typeof raw !== "object") return {};
+  const out: AchievementMap = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v === "string" && v) out[k as AchievementId] = v;
+  }
+  return out;
 }
 
 export function createDefaultRoot(habits: HabitsByPeriod): RootStore {
@@ -413,7 +499,7 @@ export function createDefaultRoot(habits: HabitsByPeriod): RootStore {
   return {
     version: 2,
     activeProfileId: id,
-    profiles: [{ id, name: "メイン", data: createEmptyPersist(habits) }],
+    profiles: [{ id, name: "メイン", data: createEmptyPersist(habits, { onboardingDone: false }) }],
     updatedAt: Date.now(),
   };
 }

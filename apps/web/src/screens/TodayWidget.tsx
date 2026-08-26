@@ -27,12 +27,14 @@ export function TodayWidget({
     <div
       style={{
         minHeight: "100dvh",
-        padding: 16,
+        padding:
+          "calc(16px + var(--app-safe-top)) 16px calc(16px + var(--app-pad-bottom))",
         display: "flex",
         flexDirection: "column",
         gap: 12,
         background: "var(--sage-50)",
         fontFamily: "var(--font-jp)",
+        boxSizing: "border-box",
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

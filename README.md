@@ -52,6 +52,20 @@ curl http://localhost:3001/health
 
 詳細: [backend/README.md](./backend/README.md) / [firebase/README.md](./firebase/README.md)
 
+## リリース / ストア
+
+- チェックリスト: [store/RELEASE_CHECKLIST.md](./store/RELEASE_CHECKLIST.md)
+- 掲載文: [store/listing/ja.md](./store/listing/ja.md)
+- 申告メモ: [store/compliance-ja.md](./store/compliance-ja.md)
+
+```bash
+pnpm icons:generate
+pnpm store:screenshots
+pnpm deploy:android          # debug APK
+pnpm keystore:android        # 要 ANDROID_KEYSTORE_PASSWORD
+pnpm deploy:android:aab      # 署名付き AAB
+```
+
 ## 仕様
 
 詳細は [docs/SPEC.md](./docs/SPEC.md) を参照。

@@ -11,9 +11,29 @@ import {
   subscribeCloudState,
   watchAuth,
 } from "./sync";
-import type { RootStore } from "./storage";
+import { activeProfile, type RootStore } from "./storage";
 
 export type SyncStatus = "idle" | "offline" | "syncing" | "synced" | "error";
+
+export type SyncConflict = {
+  local: RootStore;
+  remote: RootStore;
+  remoteUpdatedAt: number;
+};
+
+function isMostlyEmpty(root: RootStore): boolean {
+  try {
+    const data = activeProfile(root).data;
+    const stamps = data.stampsByPeriod;
+    const stampCount =
+      Object.keys(stamps.daily).length +
+      Object.keys(stamps.weekly).length +
+      Object.keys(stamps.monthly).length;
+    return Object.keys(data.dailyLog ?? {}).length === 0 && stampCount <= 1;
+  } catch {
+    return true;
+  }
+}
 
 export function useAuthSync(
   root: RootStore,
@@ -24,6 +44,7 @@ export function useAuthSync(
     isFirebaseConfigured() ? "idle" : "offline",
   );
   const [error, setError] = useState<string>("");
+  const [conflict, setConflict] = useState<SyncConflict | null>(null);
   const rootRef = useRef(root);
   rootRef.current = root;
   const lastCloudAt = useRef(0);
@@ -36,6 +57,7 @@ export function useAuthSync(
       setUser(nextUser);
       setError("");
       setReady(false);
+      setConflict(null);
       if (!nextUser) {
         setStatus("idle");
         return;
@@ -47,7 +69,26 @@ export function useAuthSync(
         const localAt = local.updatedAt ?? 0;
         if (!remote) {
           lastCloudAt.current = await pushCloudState(nextUser.uid, local);
-        } else if (remote.updatedAt > localAt) {
+          setReady(true);
+          setStatus("synced");
+          return;
+        }
+
+        const remoteNewer = remote.updatedAt > localAt;
+        const localNewer = localAt > remote.updatedAt;
+        const bothHaveData = !isMostlyEmpty(local) && !isMostlyEmpty(remote.payload);
+
+        if (remoteNewer && localNewer === false && bothHaveData && localAt > 0) {
+          setConflict({
+            local,
+            remote: { ...remote.payload, updatedAt: remote.updatedAt },
+            remoteUpdatedAt: remote.updatedAt,
+          });
+          setStatus("idle");
+          return;
+        }
+
+        if (remoteNewer) {
           skipNextPush.current = true;
           lastCloudAt.current = remote.updatedAt;
           applyRoot({ ...remote.payload, updatedAt: remote.updatedAt });
@@ -64,7 +105,7 @@ export function useAuthSync(
   }, [applyRoot]);
 
   useEffect(() => {
-    if (!user) return undefined;
+    if (!user || conflict) return undefined;
     return subscribeCloudState(user.uid, (doc) => {
       if (doc.updatedAt <= lastCloudAt.current) return;
       lastCloudAt.current = doc.updatedAt;
@@ -72,10 +113,10 @@ export function useAuthSync(
       applyRoot({ ...doc.payload, updatedAt: doc.updatedAt });
       setStatus("synced");
     });
-  }, [user, applyRoot]);
+  }, [user, applyRoot, conflict]);
 
   useEffect(() => {
-    if (!user || !ready) return undefined;
+    if (!user || !ready || conflict) return undefined;
     if (skipNextPush.current) {
       skipNextPush.current = false;
       return undefined;
@@ -93,7 +134,7 @@ export function useAuthSync(
         });
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [user, root, ready]);
+  }, [user, root, ready, conflict]);
 
   async function login() {
     setError("");
@@ -110,6 +151,7 @@ export function useAuthSync(
     await signOut();
     setUser(null);
     setStatus("idle");
+    setConflict(null);
   }
 
   async function wipeCloudOnly() {
@@ -118,9 +160,29 @@ export function useAuthSync(
     lastCloudAt.current = 0;
   }
 
-  /** Prevent the next local change from overwriting cloud (e.g. local-only wipe). */
   function suppressNextPush() {
     skipNextPush.current = true;
+  }
+
+  async function resolveConflict(choice: "local" | "cloud") {
+    if (!conflict || !user) return;
+    setStatus("syncing");
+    try {
+      if (choice === "cloud") {
+        skipNextPush.current = true;
+        lastCloudAt.current = conflict.remoteUpdatedAt;
+        applyRoot(conflict.remote);
+      } else {
+        lastCloudAt.current = await pushCloudState(user.uid, conflict.local);
+        applyRoot(conflict.local);
+      }
+      setConflict(null);
+      setReady(true);
+      setStatus("synced");
+    } catch (err) {
+      setStatus("error");
+      setError(err instanceof Error ? err.message : "同期の解決に失敗しました");
+    }
   }
 
   async function deleteAccount() {
@@ -131,6 +193,7 @@ export function useAuthSync(
       setUser(null);
       setReady(false);
       setStatus("idle");
+      setConflict(null);
       return result;
     } catch (err) {
       setStatus("error");
@@ -145,6 +208,8 @@ export function useAuthSync(
     user,
     status,
     error,
+    conflict,
+    resolveConflict,
     login,
     logout,
     wipeCloudOnly,

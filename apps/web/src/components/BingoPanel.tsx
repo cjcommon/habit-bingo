@@ -15,10 +15,14 @@ export function BingoPanel({
   onToggleStamp,
   onEdit,
   onHistory,
+  onShare,
   animatingCell,
   freeSpace,
   weekStart = 0,
   boardSize,
+  skippedIndices = [],
+  onToggleSkip,
+  showSkip = false,
 }: {
   period: HabitPeriod;
   onPeriodChange: (p: HabitPeriod) => void;
@@ -27,13 +31,18 @@ export function BingoPanel({
   onToggleStamp: (i: number) => void;
   onEdit: () => void;
   onHistory: () => void;
+  onShare?: () => void;
   animatingCell: number | null;
   freeSpace: boolean;
   weekStart?: WeekStart;
   boardSize: BoardSize;
+  skippedIndices?: number[];
+  onToggleSkip?: (i: number) => void;
+  showSkip?: boolean;
 }) {
   const total = cellCount(boardSize);
   const freeIdx = freeIndexFor(boardSize);
+  const skipSet = useMemo(() => new Set(skippedIndices), [skippedIndices]);
   const shown = visibleStamps(stamps, freeSpace, period, weekStart, boardSize);
   const done = Object.keys(shown).length;
   const compLines = useMemo(() => completedLines(shown, boardSize), [shown, boardSize]);
@@ -51,7 +60,7 @@ export function BingoPanel({
         minHeight: 0,
         display: "flex",
         flexDirection: "column",
-        padding: "8px 12px 10px",
+        padding: "8px 12px 12px",
         background: "rgba(255,255,255,0.72)",
         borderTop: "1px solid #c5ddd0",
       }}
@@ -133,13 +142,26 @@ export function BingoPanel({
             onReachLine={reachCells.has(i)}
             animating={animatingCell === i}
             onClick={() => onToggleStamp(i)}
+            onLongPress={
+              showSkip && onToggleSkip ? () => onToggleSkip(i) : undefined
+            }
             compact
             isFree={freeSpace && freeIdx != null && i === freeIdx}
+            isSkipped={skipSet.has(i)}
           />
         ))}
       </div>
 
-      <div style={{ textAlign: "center", paddingTop: 8, flexShrink: 0 }}>
+      <div
+        style={{
+          textAlign: "center",
+          paddingTop: 10,
+          paddingBottom: 4,
+          flexShrink: 0,
+          /* Extra hit area so taps aren't swallowed by OS/browser chrome */
+          minHeight: 44,
+        }}
+      >
         <button
           type="button"
           onClick={onEdit}
@@ -153,6 +175,7 @@ export function BingoPanel({
             fontFamily: "inherit",
             textDecoration: "underline",
             textUnderlineOffset: 3,
+            padding: "10px 8px",
           }}
         >
           {PERIOD_LABEL[period]}のマスを編集
@@ -161,7 +184,7 @@ export function BingoPanel({
           type="button"
           onClick={onHistory}
           style={{
-            marginLeft: 16,
+            marginLeft: 8,
             background: "none",
             border: "none",
             fontSize: 12,
@@ -171,10 +194,37 @@ export function BingoPanel({
             fontFamily: "inherit",
             textDecoration: "underline",
             textUnderlineOffset: 3,
+            padding: "10px 8px",
           }}
         >
           過去の盤
         </button>
+        {onShare && (
+          <button
+            type="button"
+            onClick={onShare}
+            style={{
+              marginLeft: 8,
+              background: "none",
+              border: "none",
+              fontSize: 12,
+              fontWeight: 700,
+              color: "#8ec4a8",
+              cursor: "pointer",
+              fontFamily: "inherit",
+              textDecoration: "underline",
+              textUnderlineOffset: 3,
+              padding: "10px 8px",
+            }}
+          >
+            画像で共有
+          </button>
+        )}
+        {showSkip && (
+          <div style={{ marginTop: 6, fontSize: 10, color: "#a8bfb4", fontWeight: 600 }}>
+            長押しで「今日休み」
+          </div>
+        )}
       </div>
     </div>
   );

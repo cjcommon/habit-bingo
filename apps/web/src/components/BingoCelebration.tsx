@@ -58,6 +58,7 @@ export function BingoCelebration({
   boardSize = BOARD_SIZE,
   onCalendar,
   onDismiss,
+  onShare,
 }: {
   completedLine: number[];
   stampedSet: Set<number>;
@@ -65,6 +66,7 @@ export function BingoCelebration({
   boardSize?: BoardSize;
   onCalendar: () => void;
   onDismiss: () => void;
+  onShare?: () => void;
 }) {
   const layout = cellLayout(boardSize);
   const geo = lineGeometry(completedLine, boardSize);
@@ -178,6 +180,27 @@ export function BingoCelebration({
         >
           カレンダーを見る
         </button>
+        {onShare && (
+          <button
+            type="button"
+            onClick={onShare}
+            style={{
+              width: 260,
+              padding: "12px 0",
+              background: "rgba(255,255,255,0.14)",
+              border: "1px solid rgba(255,255,255,0.25)",
+              borderRadius: 16,
+              fontSize: 14,
+              fontWeight: 700,
+              color: "rgba(255,255,255,0.9)",
+              cursor: "pointer",
+              fontFamily: "inherit",
+              marginBottom: 10,
+            }}
+          >
+            ビンゴを画像で共有
+          </button>
+        )}
         <button
           type="button"
           onClick={onDismiss}

@@ -37,7 +37,16 @@ export const APP_MAX_WIDTH = 430;
 export const MAX_UNDO = 20;
 export const MAX_PROFILES = 5;
 
-export type Screen = "home" | "edit" | "settings" | "history" | "stats";
+export type Screen =
+  | "home"
+  | "edit"
+  | "settings"
+  | "history"
+  | "stats"
+  | "weekly"
+  | "privacy"
+  | "terms"
+  | "support";
 
 export type ThemeId = "sage" | "coral" | "ocean" | "lavender" | "autumn";
 
@@ -52,6 +61,94 @@ export const REMINDER_SLOT_LABEL: Record<ReminderSlotId, string> = {
   morning: "朝",
   noon: "昼",
   night: "夜",
+};
+
+export type DifficultyId = "easy" | "normal" | "hard" | "custom";
+
+export const DIFFICULTY_IDS: DifficultyId[] = ["easy", "normal", "hard", "custom"];
+
+export const DIFFICULTY_LABEL: Record<DifficultyId, string> = {
+  easy: "やさしい",
+  normal: "ふつう",
+  hard: "むずかしい",
+  custom: "カスタム",
+};
+
+/** 難易度プリセット（custom 以外） */
+export const DIFFICULTY_PRESETS: Record<
+  Exclude<DifficultyId, "custom">,
+  { freeSpace: boolean; targetLines: number }
+> = {
+  easy: { freeSpace: true, targetLines: 1 },
+  normal: { freeSpace: true, targetLines: 2 },
+  hard: { freeSpace: false, targetLines: 3 },
+};
+
+export type AchievementId =
+  | "first_stamp"
+  | "first_bingo"
+  | "streak_3"
+  | "streak_7"
+  | "streak_14"
+  | "streak_30"
+  | "lines_5"
+  | "lines_20"
+  | "perfect_day"
+  | "category_health"
+  | "category_study"
+  | "category_chores"
+  | "category_work"
+  | "category_mind";
+
+export const ACHIEVEMENT_IDS: AchievementId[] = [
+  "first_stamp",
+  "first_bingo",
+  "streak_3",
+  "streak_7",
+  "streak_14",
+  "streak_30",
+  "lines_5",
+  "lines_20",
+  "perfect_day",
+  "category_health",
+  "category_study",
+  "category_chores",
+  "category_work",
+  "category_mind",
+];
+
+export const ACHIEVEMENT_LABEL: Record<AchievementId, string> = {
+  first_stamp: "最初のスタンプ",
+  first_bingo: "初ビンゴ",
+  streak_3: "3日連続",
+  streak_7: "7日連続",
+  streak_14: "14日連続",
+  streak_30: "30日連続",
+  lines_5: "累計5ライン",
+  lines_20: "累計20ライン",
+  perfect_day: "全日コンプリート",
+  category_health: "健康カテゴリ",
+  category_study: "勉強カテゴリ",
+  category_chores: "家事カテゴリ",
+  category_work: "仕事カテゴリ",
+  category_mind: "心カテゴリ",
+};
+
+export const ACHIEVEMENT_DESC: Record<AchievementId, string> = {
+  first_stamp: "はじめてマスを押した",
+  first_bingo: "はじめてラインをそろえた",
+  streak_3: "3日連続で記録した",
+  streak_7: "1週間続けた",
+  streak_14: "2週間続けた",
+  streak_30: "1ヶ月続けた",
+  lines_5: "累計5ライン達成",
+  lines_20: "累計20ライン達成",
+  perfect_day: "その日のマスをすべて達成／休みにした",
+  category_health: "健康のマスを押した",
+  category_study: "勉強のマスを押した",
+  category_chores: "家事のマスを押した",
+  category_work: "仕事のマスを押した",
+  category_mind: "心のマスを押した",
 };
 
 export type HabitCategoryId =
@@ -154,4 +251,8 @@ export interface Settings {
   restDays: string[];
   /** デイリーの朝・昼・夜リマインダー */
   dailySlots: Record<ReminderSlotId, ReminderSlot>;
+  /** 難易度プリセット */
+  difficulty: DifficultyId;
+  /** 初回オンボーディング完了 */
+  onboardingDone: boolean;
 }

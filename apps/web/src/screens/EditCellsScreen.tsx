@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BoardSize, HabitCategoryId, HabitPeriod } from "@habit-bingo/types";
 import {
   BOARD_SIZE,
@@ -10,6 +10,7 @@ import {
 } from "@habit-bingo/types";
 import { HABIT_COLORS, HABIT_LABEL_MAX, HABIT_NOTE_MAX, TEMPLATE_NAME_MAX, TEMPLATES } from "../constants";
 import { cellsFromLabels, cloneCellsAsTemplate, padCells, reorderCells, type HabitCell, type UserTemplate } from "../lib/storage";
+import { copyText, decodeTemplateShare, encodeTemplateShare } from "../lib/templateShare";
 import { styles } from "../theme";
 import { ScreenHeader } from "../components/ScreenHeader";
 
@@ -39,6 +40,11 @@ export function EditCellsScreen({
   const [showTpl, setShowTpl] = useState(false);
   const [naming, setNaming] = useState(false);
   const [tplName, setTplName] = useState("");
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
+  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const dragFromRef = useRef<number | null>(null);
+  const dragOverRef = useRef<number | null>(null);
 
   function patch(i: number, next: Partial<HabitCell>) {
     setDraft((prev) => {
@@ -68,6 +74,50 @@ export function EditCellsScreen({
     setTplName("");
     setNaming(false);
   }
+
+  function indexFromPoint(clientY: number): number | null {
+    const rows = rowRefs.current;
+    for (let i = 0; i < rows.length; i++) {
+      const el = rows[i];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (clientY >= rect.top && clientY <= rect.bottom) return i;
+    }
+    return null;
+  }
+
+  function endDrag(commit: boolean) {
+    const from = dragFromRef.current;
+    const to = dragOverRef.current;
+    dragFromRef.current = null;
+    dragOverRef.current = null;
+    setDragFrom(null);
+    setDragOver(null);
+    if (!commit || from == null || to == null || from === to) return;
+    setDraft((prev) => reorderCells(prev, from, to));
+  }
+
+  useEffect(() => {
+    function onMove(e: PointerEvent) {
+      if (dragFromRef.current == null) return;
+      const next = indexFromPoint(e.clientY);
+      if (next == null || next === dragOverRef.current) return;
+      dragOverRef.current = next;
+      setDragOver(next);
+    }
+    function onUp() {
+      if (dragFromRef.current == null) return;
+      endDrag(true);
+    }
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, []);
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -140,12 +190,13 @@ export function EditCellsScreen({
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   {userTemplates.map((tpl) => (
-                    <div key={tpl.id} style={{ display: "flex", gap: 6 }}>
+                    <div key={tpl.id} style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       <button
                         type="button"
                         onClick={() => applyCells(padCells(tpl.cells, boardSize))}
                         style={{
                           flex: 1,
+                          minWidth: 120,
                           textAlign: "left",
                           padding: "10px 12px",
                           borderRadius: 10,
@@ -159,6 +210,31 @@ export function EditCellsScreen({
                         }}
                       >
                         {tpl.name}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const code = encodeTemplateShare(tpl.name, tpl.cells, boardSize);
+                            await copyText(code);
+                            window.alert("共有コードをコピーしました");
+                          } catch (err) {
+                            window.alert(err instanceof Error ? err.message : "コピーに失敗しました");
+                          }
+                        }}
+                        style={{
+                          padding: "10px 10px",
+                          borderRadius: 10,
+                          border: "1.5px solid #c5ddd0",
+                          background: "white",
+                          color: "#3c7259",
+                          fontWeight: 800,
+                          fontSize: 12,
+                          cursor: "pointer",
+                          fontFamily: "inherit",
+                        }}
+                      >
+                        共有
                       </button>
                       <button
                         type="button"
@@ -186,6 +262,34 @@ export function EditCellsScreen({
                   ))}
                 </div>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  const code = window.prompt("共有コードを貼り付けてください");
+                  if (!code) return;
+                  try {
+                    const decoded = decodeTemplateShare(code);
+                    applyCells(padCells(decoded.cells, boardSize));
+                    window.alert(`「${decoded.name}」を読み込みました`);
+                  } catch (err) {
+                    window.alert(err instanceof Error ? err.message : "読み込みに失敗しました");
+                  }
+                }}
+                style={{
+                  width: "100%",
+                  padding: "10px 0",
+                  borderRadius: 10,
+                  border: "1.5px dashed #8ec4a8",
+                  background: "white",
+                  color: "#4e8f70",
+                  fontWeight: 800,
+                  fontSize: 12,
+                  cursor: "pointer",
+                  fontFamily: "inherit",
+                }}
+              >
+                共有コードから読み込む
+              </button>
               {naming ? (
                 <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                   <input
@@ -274,19 +378,70 @@ export function EditCellsScreen({
           )}
         </div>
 
-        {draft.map((cell, i) => (
+        {draft.map((cell, i) => {
+          const dragging = dragFrom === i;
+          const dropTarget = dragOver === i && dragFrom != null && dragFrom !== i;
+          return (
           <div
             key={i}
+            ref={(el) => {
+              rowRefs.current[i] = el;
+            }}
             style={{
               display: "flex",
               flexDirection: "column",
               padding: "10px 16px",
               gap: 6,
               borderBottom: "1px solid #f2f8f4",
-              background: isFreeCell(i) ? "#f4faf6" : cell.frozen ? "#f3f5f4" : "white",
+              background: dragging
+                ? "#e8f5ed"
+                : dropTarget
+                  ? "#f0f9f4"
+                  : isFreeCell(i)
+                    ? "#f4faf6"
+                    : cell.frozen
+                      ? "#f3f5f4"
+                      : "white",
+              boxShadow: dropTarget ? "inset 0 2px 0 #6aaa8a" : undefined,
+              opacity: dragging ? 0.72 : 1,
+              transition: "background 0.12s ease, opacity 0.12s ease",
+              touchAction: "pan-y",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <button
+                type="button"
+                aria-label={`${i + 1}番目をドラッグして並び替え`}
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  e.preventDefault();
+                  (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+                  dragFromRef.current = i;
+                  dragOverRef.current = i;
+                  setDragFrom(i);
+                  setDragOver(i);
+                }}
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: 8,
+                  border: "1px solid #e4efe8",
+                  background: dragging ? "#d7ebe0" : "#f7fbf8",
+                  color: "#4e8f70",
+                  fontWeight: 800,
+                  fontSize: 14,
+                  cursor: "grab",
+                  fontFamily: "inherit",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  touchAction: "none",
+                  userSelect: "none",
+                }}
+              >
+                ⋮⋮
+              </button>
               <span style={{ fontSize: 10, fontWeight: 800, color: "#c5ddd0", width: 14 }}>{i + 1}</span>
               <div
                 style={{
@@ -356,7 +511,7 @@ export function EditCellsScreen({
             </div>
             {!isFreeCell(i) && (
               <>
-                <div style={{ display: "flex", gap: 8, paddingLeft: 36 }}>
+                <div style={{ display: "flex", gap: 8, paddingLeft: 44 }}>
                   <input
                     value={cell.note}
                     maxLength={HABIT_NOTE_MAX}
@@ -390,7 +545,7 @@ export function EditCellsScreen({
                     }}
                   />
                 </div>
-                <div style={{ display: "flex", gap: 6, paddingLeft: 36, flexWrap: "wrap", alignItems: "center" }}>
+                <div style={{ display: "flex", gap: 6, paddingLeft: 44, flexWrap: "wrap", alignItems: "center" }}>
                   <select
                     value={cell.category ?? ""}
                     onChange={(e) =>
@@ -436,10 +591,11 @@ export function EditCellsScreen({
               </>
             )}
           </div>
-        ))}
+          );
+        })}
 
         <div style={{ padding: "14px 16px", fontSize: 11, color: "#a8bfb4", fontWeight: 600 }}>
-          カテゴリ色はカレンダーの点にも反映されます。凍結マスはタップできません。
+          左の⋮⋮をドラッグして並び替えできます（↑↓も利用可）。カテゴリ色はカレンダーの点にも反映されます。
         </div>
       </div>
     </div>

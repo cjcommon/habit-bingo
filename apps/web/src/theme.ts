@@ -97,8 +97,8 @@ export const styles = {
   phoneShell: {
     width: "100%",
     maxWidth: APP_MAX_WIDTH,
-    height: "100%",
-    minHeight: "100dvh",
+    height: "100dvh",
+    maxHeight: "100dvh",
     margin: "0 auto",
     display: "flex",
     flexDirection: "column",
@@ -111,5 +111,10 @@ export const styles = {
       linear-gradient(175deg, var(--sage-50) 0%, #f4f9f5 55%, var(--sage-50) 100%)
     `,
     backgroundSize: "24px 24px, 100% 100%",
+    /* Keep bottom actions above home indicator + mobile browser footer */
+    paddingTop: "var(--app-safe-top)",
+    paddingBottom: "var(--app-pad-bottom)",
+    paddingLeft: "var(--app-safe-left)",
+    paddingRight: "var(--app-safe-right)",
   } as const,
 };

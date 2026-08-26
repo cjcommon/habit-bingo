@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">習慣ビンゴ</string>
+    <string name="title_activity_main">習慣ビンゴ</string>
+    <string name="package_name">net.cosmojapan.habitbingo</string>
+    <string name="custom_url_scheme">net.cosmojapan.habitbingo</string>
+</resources>

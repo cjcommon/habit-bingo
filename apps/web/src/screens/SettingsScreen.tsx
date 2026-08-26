@@ -2,6 +2,8 @@ import { useRef, type CSSProperties } from "react";
 import type { HabitPeriod, ReminderSlotId, Settings } from "@habit-bingo/types";
 import {
   BOARD_SIZES,
+  DIFFICULTY_IDS,
+  DIFFICULTY_LABEL,
   MAX_PROFILES,
   PERIODS,
   PERIOD_LABEL,
@@ -9,7 +11,9 @@ import {
   REMINDER_SLOT_LABEL,
 } from "@habit-bingo/types";
 import { THEME_OPTIONS } from "../constants";
+import { LEGAL } from "../content/legal";
 import { requestNotifyPermission } from "../lib/reminders";
+import { APP_VERSION } from "../version";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Toggle } from "../components/Toggle";
 import type { ProfileRecord } from "../lib/storage";
@@ -20,6 +24,7 @@ export function SettingsScreen({
   settings,
   onChange,
   onBoardSizeChange,
+  onDifficultyChange,
   onBack,
   configured,
   userEmail,
@@ -28,10 +33,17 @@ export function SettingsScreen({
   onLogin,
   onLogout,
   onHistory,
+  onWeekly,
+  onPrivacy,
+  onTerms,
+  onSupport,
   onExport,
   onImportFile,
   onManualReset,
   online,
+  canInstallPwa,
+  onInstallPwa,
+  pwaInstalled,
   profiles,
   activeProfileId,
   onSwitchProfile,
@@ -45,6 +57,7 @@ export function SettingsScreen({
   settings: Settings;
   onChange: (next: Settings) => void;
   onBoardSizeChange: (size: Settings["size"]) => void;
+  onDifficultyChange: (id: Settings["difficulty"]) => void;
   onBack: () => void;
   configured: boolean;
   userEmail: string | null;
@@ -53,10 +66,17 @@ export function SettingsScreen({
   onLogin: () => void;
   onLogout: () => void;
   onHistory: () => void;
+  onWeekly: () => void;
+  onPrivacy: () => void;
+  onTerms: () => void;
+  onSupport: () => void;
   onExport: () => void;
   onImportFile: (file: File) => void;
   onManualReset: (period: HabitPeriod) => void;
   online: boolean;
+  canInstallPwa?: boolean;
+  onInstallPwa?: () => void;
+  pwaInstalled?: boolean;
   profiles: ProfileRecord[];
   activeProfileId: string;
   onSwitchProfile: (id: string) => void;
@@ -311,6 +331,49 @@ export function SettingsScreen({
         </div>
         <div style={rowStyle(true)}>
           <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>難易度</div>
+            <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
+              フリーマスと目標ラインを一括設定
+            </div>
+          </div>
+        </div>
+        <div
+          style={{
+            background: "white",
+            display: "flex",
+            gap: 6,
+            padding: "0 20px 14px",
+            flexWrap: "wrap",
+          }}
+        >
+          {DIFFICULTY_IDS.filter((d) => d !== "custom").map((id) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onDifficultyChange(id)}
+              style={{
+                padding: "6px 12px",
+                borderRadius: 8,
+                border: settings.difficulty === id ? "none" : "1px solid #c5ddd0",
+                background: settings.difficulty === id ? "#6aaa8a" : "white",
+                color: settings.difficulty === id ? "white" : "#3c7259",
+                fontWeight: 800,
+                fontSize: 12,
+                fontFamily: "inherit",
+                cursor: "pointer",
+              }}
+            >
+              {DIFFICULTY_LABEL[id]}
+            </button>
+          ))}
+          {settings.difficulty === "custom" && (
+            <span style={{ fontSize: 11, fontWeight: 700, color: "#a8bfb4", alignSelf: "center" }}>
+              カスタム中
+            </span>
+          )}
+        </div>
+        <div style={rowStyle(true)}>
+          <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>月初リセット</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
               マンスリー盤を毎月リセット
@@ -488,6 +551,9 @@ export function SettingsScreen({
           <button type="button" onClick={onHistory} style={otherBtnStyle()}>
             過去の盤を見る
           </button>
+          <button type="button" onClick={onWeekly} style={otherBtnStyle()}>
+            週次レビュー
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -498,6 +564,16 @@ export function SettingsScreen({
           >
             今日の盤（ホーム画面用）
           </button>
+          {canInstallPwa && onInstallPwa && (
+            <button type="button" onClick={onInstallPwa} style={otherBtnStyle()}>
+              ホーム画面に追加（PWA）
+            </button>
+          )}
+          {pwaInstalled && (
+            <div style={{ padding: "10px 20px", fontSize: 12, color: "#6aaa8a", fontWeight: 700 }}>
+              ホーム画面アプリとしてインストール済み
+            </div>
+          )}
           <button type="button" onClick={onExport} style={otherBtnStyle()}>
             データを書き出す
           </button>
@@ -685,6 +761,35 @@ export function SettingsScreen({
           アカウント削除はログイン中のみ実行できます。Auth の完全削除には再ログインが必要な場合があります。
         </div>
 
+        <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
+          法務・サポート
+        </div>
+        <div style={{ background: "white" }}>
+          <button type="button" onClick={onPrivacy} style={otherBtnStyle()}>
+            プライバシーポリシー
+          </button>
+          <button type="button" onClick={onTerms} style={otherBtnStyle()}>
+            利用規約
+          </button>
+          <button type="button" onClick={onSupport} style={otherBtnStyle()}>
+            サポート・お問い合わせ
+          </button>
+          <a
+            href={`mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent("習慣ビンゴ お問い合わせ")}`}
+            style={{
+              ...otherBtnStyle(true),
+              display: "block",
+              textDecoration: "none",
+              color: "#253028",
+            }}
+          >
+            メールで問い合わせ（{LEGAL.contactEmail}）
+          </a>
+        </div>
+        <div style={{ padding: "8px 20px 0", fontSize: 11, color: "#a8bfb4", lineHeight: 1.5 }}>
+          公開ページ（ホスト反映後）: {LEGAL.supportUrl}
+        </div>
+
         <div
           style={{
             display: "flex",
@@ -696,7 +801,7 @@ export function SettingsScreen({
           }}
         >
           <span>バージョン</span>
-          <span>1.0.0</span>
+          <span>{APP_VERSION}</span>
         </div>
       </div>
     </div>

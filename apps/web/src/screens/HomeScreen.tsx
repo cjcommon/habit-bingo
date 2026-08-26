@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { BoardSize, HabitPeriod, WeekStart } from "@habit-bingo/types";
-import { freeIndexFor } from "@habit-bingo/types";
+import type { AchievementId, BoardSize, HabitPeriod, WeekStart } from "@habit-bingo/types";
+import { ACHIEVEMENT_LABEL, freeIndexFor } from "@habit-bingo/types";
 import { completedLines, fmtMonthJp, periodKey, reachLines } from "@habit-bingo/utils";
 import { sendReachNotification } from "../lib/reminders";
 import { visibleStamps } from "../lib/bingo";
@@ -26,6 +26,7 @@ export function HomeScreen({
   onEdit,
   onHistory,
   onStats,
+  onWeekly,
   onDaySelect,
   selectedDay,
   celeb,
@@ -56,6 +57,16 @@ export function HomeScreen({
   onFeedbackStamp,
   onFeedbackReach,
   onFeedbackBingo,
+  todaySkips = [],
+  onToggleSkip,
+  achievements = {},
+  newAchievement = null,
+  onDismissAchievement,
+  onBingoLines,
+  dailyEffectiveDone,
+  totalCells,
+  onShareBoard,
+  onShareBingo,
 }: {
   habitsByPeriod: HabitsByPeriod;
   setHabitsByPeriod: React.Dispatch<React.SetStateAction<HabitsByPeriod>>;
@@ -69,6 +80,7 @@ export function HomeScreen({
   onEdit: () => void;
   onHistory: () => void;
   onStats: () => void;
+  onWeekly?: () => void;
   onDaySelect: (day: string) => void;
   selectedDay: string | null;
   celeb: { line: number[]; count: number } | null;
@@ -99,6 +111,16 @@ export function HomeScreen({
   onFeedbackStamp: () => void;
   onFeedbackReach: () => void;
   onFeedbackBingo: () => void;
+  todaySkips?: number[];
+  onToggleSkip?: (index: number) => void;
+  achievements?: Partial<Record<AchievementId, string>>;
+  newAchievement?: AchievementId | null;
+  onDismissAchievement?: () => void;
+  onBingoLines?: (gained: number) => void;
+  dailyEffectiveDone?: number;
+  totalCells?: number;
+  onShareBoard?: () => void;
+  onShareBingo?: () => void;
 }) {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [month, setMonth] = useState(() => new Date().getMonth());
@@ -148,6 +170,7 @@ export function HomeScreen({
     if (fi != null && freeSpace && i === fi) return;
     const cell = habitsByPeriod[period][i];
     if (!cell || cell.frozen) return;
+    if (period === "daily" && todaySkips.includes(i)) return;
     pushUndo();
     const { nextOn, nextTimes } = nextStampPress(cell, i in stampsByPeriod[period]);
 
@@ -162,8 +185,10 @@ export function HomeScreen({
       const shown = visibleStamps(next[period], freeSpace, period, weekStart, boardSize);
       const lines = completedLines(shown, boardSize);
       if (lines.length > prevLinesRef.current) {
+        const gained = lines.length - prevLinesRef.current;
         const newLine = lines[prevLinesRef.current] ?? lines[0];
         setCeleb({ line: newLine, count: lines.length });
+        onBingoLines?.(gained);
         onFeedbackBingo();
       } else if (nextOn) {
         onFeedbackStamp();
@@ -252,6 +277,7 @@ export function HomeScreen({
           <button
             type="button"
             onClick={onGear}
+            aria-label="設定"
             style={{ background: "none", border: "none", cursor: "pointer", padding: 6, display: "flex" }}
           >
             <IconGear />
@@ -310,7 +336,10 @@ export function HomeScreen({
           overflowX: "auto",
         }}
       >
-        <Badge label="今日" value={`${dailyDone}/9`} />
+        <Badge
+          label="今日"
+          value={`${dailyEffectiveDone ?? dailyDone}/${totalCells ?? 9}`}
+        />
         <Badge
           label="ライン"
           value={
@@ -320,8 +349,11 @@ export function HomeScreen({
           }
           accent={targetMet === true}
         />
-        <Badge label="週" value={`${weekDone}/9`} />
+        <Badge label="週" value={`${weekDone}/${totalCells ?? 9}`} />
         <Badge label="月ビンゴ" value={`${monthLines}`} />
+        {Object.keys(achievements).length > 0 && (
+          <Badge label="称号" value={`${Object.keys(achievements).length}`} accent />
+        )}
         <button
           type="button"
           onClick={onStats}
@@ -340,6 +372,26 @@ export function HomeScreen({
         >
           統計
         </button>
+        {onWeekly && (
+          <button
+            type="button"
+            onClick={onWeekly}
+            style={{
+              border: "1px solid #c5ddd0",
+              background: "white",
+              borderRadius: 99,
+              padding: "4px 10px",
+              fontSize: 10,
+              fontWeight: 800,
+              color: "#4e8f70",
+              cursor: "pointer",
+              fontFamily: "inherit",
+              whiteSpace: "nowrap",
+            }}
+          >
+            週次
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleRestToday}
@@ -420,12 +472,42 @@ export function HomeScreen({
           onToggleStamp={handleToggle}
           onEdit={onEdit}
           onHistory={onHistory}
+          onShare={onShareBoard}
           animatingCell={animatingCell}
           freeSpace={freeSpace}
           weekStart={weekStart}
           boardSize={boardSize}
+          skippedIndices={period === "daily" ? todaySkips : []}
+          onToggleSkip={onToggleSkip}
+          showSkip={period === "daily" && Boolean(onToggleSkip)}
         />
       </div>
+
+      {newAchievement && onDismissAchievement && (
+        <div
+          onClick={onDismissAchievement}
+          style={{
+            position: "absolute",
+            left: 16,
+            right: 16,
+            bottom: "calc(16px + var(--app-pad-bottom))",
+            zIndex: 80,
+            background: "rgba(37,48,40,0.92)",
+            color: "white",
+            borderRadius: 14,
+            padding: "12px 16px",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.18)",
+          }}
+        >
+          称号ゲット: {ACHIEVEMENT_LABEL[newAchievement] ?? newAchievement}
+          <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.7, marginTop: 4 }}>
+            タップで閉じる
+          </div>
+        </div>
+      )}
 
       {resetPeriod && (
         <PeriodResetOverlay period={resetPeriod} onDismiss={onDismissReset} />
@@ -449,6 +531,7 @@ export function HomeScreen({
           boardSize={boardSize}
           onCalendar={() => setCeleb(null)}
           onDismiss={() => setCeleb(null)}
+          onShare={onShareBingo}
         />
       )}
     </div>

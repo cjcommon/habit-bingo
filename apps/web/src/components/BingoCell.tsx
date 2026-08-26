@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { fmtStampDate } from "@habit-bingo/utils";
 import { HABIT_CATEGORY_COLOR } from "@habit-bingo/types";
 import { STAMP_ROTS } from "../constants";
@@ -10,8 +11,10 @@ export function BingoCell({
   onReachLine,
   animating,
   onClick,
+  onLongPress,
   compact,
   isFree,
+  isSkipped,
 }: {
   index: number;
   cell: HabitCell;
@@ -19,49 +22,76 @@ export function BingoCell({
   onReachLine: boolean;
   animating: boolean;
   onClick: () => void;
+  onLongPress?: () => void;
   compact?: boolean;
   isFree?: boolean;
+  isSkipped?: boolean;
 }) {
   const rot = STAMP_ROTS[index % STAMP_ROTS.length];
   const stamped = stampDate !== null || Boolean(isFree);
   const habit = isFree ? "FREE" : cell.label;
   const frozen = Boolean(cell.frozen) && !isFree;
+  const skipped = Boolean(isSkipped) && !isFree && !frozen;
   const catColor = cell.category ? HABIT_CATEGORY_COLOR[cell.category] : null;
   const stampColor = catColor ?? "rgba(232,113,74,0.82)";
+  const timer = useRef<number | null>(null);
+  const locked = isFree || frozen || skipped;
+
+  function clearTimer() {
+    if (timer.current != null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+  }
 
   return (
     <div
-      onClick={isFree || frozen ? undefined : onClick}
+      onClick={locked ? undefined : onClick}
+      onPointerDown={() => {
+        if (!onLongPress || isFree || frozen) return;
+        clearTimer();
+        timer.current = window.setTimeout(() => {
+          timer.current = null;
+          onLongPress();
+        }, 450);
+      }}
+      onPointerUp={clearTimer}
+      onPointerLeave={clearTimer}
+      onPointerCancel={clearTimer}
       style={{
         position: "relative",
         background:
           isFree
             ? "linear-gradient(135deg, #6aaa8a, #3c7259)"
-            : frozen
-              ? "#eef2f0"
-              : onReachLine && !stamped
-                ? "linear-gradient(135deg, #f0f9f4, #e4f4ea)"
-                : "#ffffff",
+            : skipped
+              ? "#f7f3ea"
+              : frozen
+                ? "#eef2f0"
+                : onReachLine && !stamped
+                  ? "linear-gradient(135deg, #f0f9f4, #e4f4ea)"
+                  : "#ffffff",
         border: `1.5px solid ${
           isFree
             ? "#3c7259"
-            : frozen
-              ? "#c5d0ca"
-              : catColor
-                ? catColor
-                : onReachLine && !stamped
-                  ? "#8ec4a8"
-                  : "#d4e8dc"
+            : skipped
+              ? "#e4d0a8"
+              : frozen
+                ? "#c5d0ca"
+                : catColor
+                  ? catColor
+                  : onReachLine && !stamped
+                    ? "#8ec4a8"
+                    : "#d4e8dc"
         }`,
         borderRadius: compact ? 10 : 14,
-        cursor: isFree || frozen ? "default" : "pointer",
+        cursor: locked ? "default" : "pointer",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         overflow: "hidden",
         userSelect: "none",
         minHeight: 0,
-        opacity: frozen ? 0.72 : 1,
+        opacity: frozen || skipped ? 0.78 : 1,
       }}
     >
       {catColor && !isFree && (
@@ -76,7 +106,7 @@ export function BingoCell({
           }}
         />
       )}
-      {frozen && (
+      {(frozen || skipped) && (
         <div
           style={{
             position: "absolute",
@@ -84,14 +114,14 @@ export function BingoCell({
             left: 6,
             fontSize: 8,
             fontWeight: 800,
-            color: "#7a9182",
+            color: skipped ? "#a67a32" : "#7a9182",
             zIndex: 3,
           }}
         >
-          凍結
+          {skipped ? "今日休み" : "凍結"}
         </div>
       )}
-      {onReachLine && !stamped && !isFree && !frozen && (
+      {onReachLine && !stamped && !isFree && !frozen && !skipped && (
         <div
           style={{
             position: "absolute",
@@ -117,7 +147,7 @@ export function BingoCell({
         }}
       >
         {habit}
-        {!isFree && cell.note && !stamped && (
+        {!isFree && cell.note && !stamped && !skipped && (
           <span style={{ display: "block", fontSize: 8, fontWeight: 600, color: "#7a9182" }}>
             {cell.note}
           </span>

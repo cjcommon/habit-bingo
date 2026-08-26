@@ -1,7 +1,7 @@
 {
   "name": "habit-bingo",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter @habit-bingo/web dev",
@@ -9,9 +9,22 @@
     "dev:all": "pnpm -r --parallel --filter @habit-bingo/web --filter @habit-bingo/api dev",
     "build": "pnpm -r build",
     "build:web": "pnpm --filter @habit-bingo/web build",
-    "build:api": "pnpm --filter @habit-bingo/api build"
+    "build:api": "pnpm --filter @habit-bingo/api build",
+    "cap:sync:android": "pnpm --filter @habit-bingo/web cap:sync:android",
+    "cap:open:android": "pnpm --filter @habit-bingo/web cap:open:android",
+    "cap:sync:ios": "pnpm --filter @habit-bingo/web cap:sync:ios",
+    "cap:open:ios": "pnpm --filter @habit-bingo/web cap:open:ios",
+    "deploy:android": "bash scripts/deploy-android.sh",
+    "deploy:android:aab": "bash scripts/deploy-android-aab.sh",
+    "keystore:android": "bash scripts/generate-android-keystore.sh",
+    "icons:generate": "node scripts/generate-icons.mjs",
+    "store:screenshots": "node store/capture-screenshots.mjs"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1",
+    "sharp": "^0.35.3"
   }
 }

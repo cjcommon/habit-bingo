@@ -8,10 +8,12 @@ export function HistoryScreen({
   history,
   freeSpace,
   onBack,
+  onRestore,
 }: {
   history: BoardArchive[];
   freeSpace: boolean;
   onBack: () => void;
+  onRestore?: (item: BoardArchive) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(history[0]?.id ?? null);
   const selected = history.find((h) => h.id === openId) ?? null;
@@ -57,28 +59,59 @@ export function HistoryScreen({
               })}
             </div>
             {selected && (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: `repeat(${selectedSize}, 1fr)`,
-                  gap: 6,
-                  aspectRatio: "1",
-                }}
-              >
-                {selected.habits.map((habit, i) => (
-                  <BingoCell
-                    key={i}
-                    index={i}
-                    cell={habit}
-                    stampDate={selected.stamps[i] ?? null}
-                    onReachLine={false}
-                    animating={false}
-                    onClick={() => undefined}
-                    compact
-                    isFree={freeSpace && selectedFree != null && i === selectedFree}
-                  />
-                ))}
-              </div>
+              <>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: `repeat(${selectedSize}, 1fr)`,
+                    gap: 6,
+                    aspectRatio: "1",
+                  }}
+                >
+                  {selected.habits.map((habit, i) => (
+                    <BingoCell
+                      key={i}
+                      index={i}
+                      cell={habit}
+                      stampDate={selected.stamps[i] ?? null}
+                      onReachLine={false}
+                      animating={false}
+                      onClick={() => undefined}
+                      compact
+                      isFree={freeSpace && selectedFree != null && i === selectedFree}
+                    />
+                  ))}
+                </div>
+                {onRestore && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `この過去の盤を現在の${PERIOD_LABEL[selected.period]}に復元しますか？現在の盤は履歴へ退避します。`,
+                        )
+                      ) {
+                        onRestore(selected);
+                      }
+                    }}
+                    style={{
+                      marginTop: 14,
+                      width: "100%",
+                      padding: "12px 0",
+                      border: "none",
+                      borderRadius: 12,
+                      background: "linear-gradient(135deg, #6aaa8a, #4e8f70)",
+                      color: "white",
+                      fontWeight: 800,
+                      fontSize: 14,
+                      fontFamily: "inherit",
+                      cursor: "pointer",
+                    }}
+                  >
+                    この盤に戻す
+                  </button>
+                )}
+              </>
             )}
           </>
         )}

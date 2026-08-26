@@ -52,6 +52,9 @@ export function parseImportJson(raw: string): AppPersist {
     lastReminderSent: data.lastReminderSent ?? {},
     boardHistory: normalizeBoardHistory(data.boardHistory),
     userTemplates: normalizeUserTemplates(data.userTemplates),
+    dailySkips: data.dailySkips ?? {},
+    achievements: data.achievements ?? {},
+    lifetimeBingoLines: Math.max(0, Number(data.lifetimeBingoLines) || 0),
     updatedAt: Date.now(),
   };
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="習慣ビンゴ">
+  <rect width="1024" height="1024" fill="#3c7259"/>
+  <g fill="#b6ddc8">
+    <rect x="176" y="176" width="200" height="200" rx="44" fill="#e8714a"/><path d="M228 284 L264 320 L328 244" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="408" y="176" width="200" height="200" rx="44" fill="#b6ddc8"/>
+    <rect x="640" y="176" width="200" height="200" rx="44" fill="#b6ddc8"/>
+    <rect x="176" y="408" width="200" height="200" rx="44" fill="#b6ddc8"/>
+    <rect x="408" y="408" width="200" height="200" rx="44" fill="#e8714a"/><path d="M460 516 L496 552 L560 476" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="640" y="408" width="200" height="200" rx="44" fill="#b6ddc8"/>
+    <rect x="176" y="640" width="200" height="200" rx="44" fill="#b6ddc8"/>
+    <rect x="408" y="640" width="200" height="200" rx="44" fill="#b6ddc8"/>
+    <rect x="640" y="640" width="200" height="200" rx="44" fill="#e8714a"/><path d="M692 748 L728 784 L792 708" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

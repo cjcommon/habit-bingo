@@ -1,15 +1,51 @@
+import { PERIOD_LABEL, cellCount } from "@habit-bingo/types";
 import { useHabitBingo } from "./lib/useHabitBingo";
+import { usePwaInstall } from "./lib/pwaInstall";
+import { useViewportSafeArea } from "./lib/useViewportSafeArea";
+import { shareBoardImage } from "./lib/shareBoard";
+import { visibleStamps } from "./lib/bingo";
 import { styles } from "./theme";
+import { SyncConflictModal } from "./components/SyncConflictModal";
 import { DayDetailSheet } from "./screens/DayDetailSheet";
 import { EditCellsScreen } from "./screens/EditCellsScreen";
 import { HistoryScreen } from "./screens/HistoryScreen";
 import { HomeScreen } from "./screens/HomeScreen";
+import { OnboardingScreen } from "./screens/OnboardingScreen";
+import { PrivacyScreen, SupportScreen, TermsScreen } from "./screens/LegalScreens";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { StatsScreen } from "./screens/StatsScreen";
 import { TodayWidget } from "./screens/TodayWidget";
+import { WeeklyReviewScreen } from "./screens/WeeklyReviewScreen";
 
 export default function App() {
+  useViewportSafeArea();
   const app = useHabitBingo();
+  const pwa = usePwaInstall();
+
+  async function shareCurrentBoard(opts?: { highlightLine?: number[]; title?: string }) {
+    try {
+      const result = await shareBoardImage({
+        title: opts?.title ?? `${PERIOD_LABEL[app.period]}の盤`,
+        subtitle: `習慣ビンゴ · ${app.settings.size}×${app.settings.size}`,
+        habits: app.habitsByPeriod[app.period],
+        stamps: visibleStamps(
+          app.stampsByPeriod[app.period],
+          app.settings.freeSpace,
+          app.period,
+          app.settings.weekStart,
+          app.settings.size,
+        ),
+        boardSize: app.settings.size,
+        freeSpace: app.settings.freeSpace,
+        highlightLine: opts?.highlightLine,
+      });
+      if (result === "downloaded") {
+        window.alert("画像をダウンロードしました");
+      }
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "共有に失敗しました");
+    }
+  }
 
   if (app.isTodayView) {
     return (
@@ -17,8 +53,8 @@ export default function App() {
         habits={app.habitsByPeriod.daily}
         stamps={app.stampsByPeriod.daily}
         freeSpace={app.settings.freeSpace}
-          boardSize={app.settings.size}
-          onToggle={app.toggleDailyCell}
+        boardSize={app.settings.size}
+        onToggle={app.toggleDailyCell}
         onOpenApp={() => {
           window.location.href = window.location.pathname || "/";
         }}
@@ -26,8 +62,26 @@ export default function App() {
     );
   }
 
+  if (!app.settings.onboardingDone) {
+    return (
+      <div style={styles.phoneShell}>
+        <OnboardingScreen
+          syncConfigured={app.sync.configured}
+          onComplete={app.completeOnboarding}
+        />
+      </div>
+    );
+  }
+
   return (
     <div style={styles.phoneShell}>
+      {app.sync.conflict && (
+        <SyncConflictModal
+          onChooseCloud={() => void app.sync.resolveConflict("cloud")}
+          onChooseLocal={() => void app.sync.resolveConflict("local")}
+        />
+      )}
+
       {app.screen === "home" && (
         <HomeScreen
           habitsByPeriod={app.habitsByPeriod}
@@ -42,6 +96,7 @@ export default function App() {
           onEdit={() => app.setScreen("edit")}
           onHistory={() => app.setScreen("history")}
           onStats={() => app.setScreen("stats")}
+          onWeekly={() => app.setScreen("weekly")}
           onDaySelect={(d) => app.setSelectedDay(d)}
           selectedDay={app.selectedDay}
           celeb={app.celeb}
@@ -76,6 +131,21 @@ export default function App() {
           onFeedbackStamp={app.feedbackStamp}
           onFeedbackReach={app.feedbackReach}
           onFeedbackBingo={app.feedbackBingo}
+          todaySkips={app.todaySkips}
+          onToggleSkip={app.toggleSkipToday}
+          achievements={app.achievements}
+          newAchievement={app.newAchievement}
+          onDismissAchievement={app.dismissAchievement}
+          onBingoLines={app.recordBingoLines}
+          dailyEffectiveDone={app.dailyEffectiveDone}
+          totalCells={cellCount(app.settings.size)}
+          onShareBoard={() => void shareCurrentBoard()}
+          onShareBingo={() =>
+            void shareCurrentBoard({
+              title: "ビンゴ！",
+              highlightLine: app.celeb?.line,
+            })
+          }
         />
       )}
       {app.screen === "settings" && (
@@ -83,6 +153,7 @@ export default function App() {
           settings={app.settings}
           onChange={app.setSettings}
           onBoardSizeChange={app.setBoardSize}
+          onDifficultyChange={app.setDifficulty}
           onBack={() => app.setScreen("home")}
           configured={app.sync.configured}
           userEmail={app.sync.user?.email ?? null}
@@ -91,7 +162,22 @@ export default function App() {
           onLogin={() => void app.sync.login()}
           onLogout={() => void app.sync.logout()}
           onHistory={() => app.setScreen("history")}
+          onWeekly={() => app.setScreen("weekly")}
+          onPrivacy={() => app.setScreen("privacy")}
+          onTerms={() => app.setScreen("terms")}
+          onSupport={() => app.setScreen("support")}
           online={app.online}
+          canInstallPwa={pwa.canInstall}
+          pwaInstalled={pwa.installed}
+          onInstallPwa={() => {
+            void pwa.promptInstall().then((ok) => {
+              if (!ok) {
+                window.alert(
+                  "ブラウザのメニューから「ホーム画面に追加」を選んでください。",
+                );
+              }
+            });
+          }}
           onExport={app.exportData}
           onImportFile={(file) => void app.importFromFile(file)}
           onManualReset={app.manualReset}
@@ -127,6 +213,7 @@ export default function App() {
           history={app.boardHistory}
           freeSpace={app.settings.freeSpace}
           onBack={() => app.setScreen("home")}
+          onRestore={app.restoreArchive}
         />
       )}
       {app.screen === "stats" && (
@@ -137,8 +224,33 @@ export default function App() {
           restDays={app.settings.restDays}
           streak={app.streak}
           boardSize={app.settings.size}
+          achievements={app.achievements}
+          lifetimeBingoLines={app.lifetimeBingoLines}
           onBack={() => app.setScreen("home")}
         />
+      )}
+      {app.screen === "weekly" && (
+        <WeeklyReviewScreen
+          weekStats={app.weekStats}
+          habits={app.habitsByPeriod.daily}
+          streak={app.streak}
+          onBack={() => app.setScreen("home")}
+          onShare={() =>
+            void shareCurrentBoard({
+              title: "週次レビュー",
+              highlightLine: undefined,
+            })
+          }
+        />
+      )}
+      {app.screen === "privacy" && (
+        <PrivacyScreen onBack={() => app.setScreen("settings")} />
+      )}
+      {app.screen === "terms" && (
+        <TermsScreen onBack={() => app.setScreen("settings")} />
+      )}
+      {app.screen === "support" && (
+        <SupportScreen onBack={() => app.setScreen("settings")} />
       )}
       {app.selectedDay && app.screen === "home" && (
         <DayDetailSheet
