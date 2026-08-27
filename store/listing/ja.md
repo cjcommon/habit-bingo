@@ -1,6 +1,6 @@
-# 習慣ビンゴ — ストア掲載文（日本語）
+# 習慣ビンゴ — ストア掲載文（日本語）【確定案】
 
-最終更新: 2026-08-26
+最終更新: 2026-08-27
 
 ## アプリ名
 習慣ビンゴ
@@ -9,12 +9,12 @@
 ビンゴで続く、毎日の習慣
 
 ## 短い説明（Google Play・80文字以内）
-ビンゴにスタンプするとカレンダーにも残る習慣アプリ。デイリー／週／月の盤で楽しく続けられます。
+ビンゴにスタンプするとカレンダーにも残る習慣アプリ。日・週・月の盤で楽しく続けられます。
 
-## 宣伝用テキスト（App Store・170文字以内）
-習慣をビンゴ盤に並べてスタンプ。達成はカレンダーにも自動で残ります。デイリー・ウィークリー・マンスリーの盤、テンプレ、統計、任意のクラウド同期で、続けやすさをサポートします。
+## 宣伝用テキスト / 紹介文（App Store・170文字以内）
+習慣をビンゴ盤に並べてスタンプ。達成はカレンダーにも自動で残ります。デイリー・ウィークリー・マンスリー、テンプレ、統計、任意のクラウド同期で続けやすく。無料・広告なし。
 
-## 詳細説明（共通）
+## 詳細説明（共通・紹介文本文）
 
 習慣ビンゴは、ビンゴ形式で習慣を記録し、カレンダーや統計で振り返る個人向けアプリです。
 
@@ -47,15 +47,13 @@
 ## 年齢制限目安
 4+ / 全員（広告なし。詳細は `store/compliance-ja.md`）
 
-## サポートURL / プライバシー / 利用規約
-- サポート: https://cosmojapan.net/apps/habitbingo/support
-- プライバシーポリシー: https://cosmojapan.net/apps/habitbingo/privacy
-- 利用規約: https://cosmojapan.net/apps/habitbingo/terms
-- 問い合わせ: mailto:privacy@cosmo-japan.net
-
-※ HTML 原本は `apps/web/public/legal/`。ホストへデプロイしてから URL が有効になること。
-
-## アセット
-- Feature Graphic（Play・1024×500）: `apps/web/public/store/feature-graphic-1024x500.png`
-- アイコン: `apps/web/brand/icon-1024.png`
-- スクリーンショット: `store/screenshots/`（`pnpm store:screenshots`）
+## 提出用アセット（store/assets/）
+| 用途 | ファイル | サイズ |
+|------|----------|--------|
+| Play アプリアイコン | `icon-512.png` | 512×512 |
+| Feature Graphic | `feature-graphic-1024x500.png` | 1024×500 |
+| Feature Graphic 背景 | `feature-graphic-background.png` | 1024×500 |
+| Feature Graphic 前景（透過） | `feature-graphic-foreground.png` | 1024×500 |
+| スマホスクショ（16:9） | `screenshots-16x9/` | 1920×1080 |
+| スマホスクショ（縦） | `../screenshots/` | 1290×2796 |
+| Adaptive 前景マスター | `adaptive-foreground-1024.png` | 1024×1024 |

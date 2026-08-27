@@ -48,25 +48,19 @@
 
 Privacy Manifest（iOS）: 広告トラッキングなし。UserDefaults 利用理由のみ。
 
-## 公開URL（ホスト反映後）
-
-| 用途 | URL |
-|------|-----|
-| サポート | https://cosmojapan.net/apps/habitbingo/support |
-| プライバシー | https://cosmojapan.net/apps/habitbingo/privacy |
-| 利用規約 | https://cosmojapan.net/apps/habitbingo/terms |
-| 原本 | `apps/web/public/legal/` |
-
 ## アセット配置
 
-| 用途 | パス |
-|------|------|
-| マスターアイコン | `apps/web/brand/icon-1024.png` |
-| Adaptive 前景 | `apps/web/brand/icon-foreground.png` |
-| Feature Graphic | `apps/web/public/store/feature-graphic-1024x500.png` |
-| 掲載文 | `store/listing/` |
-| リリースノート | `store/release-notes-ja.txt` |
-| スクショ | `store/screenshots/`（`pnpm store:screenshots`） |
+| 用途 | パス | サイズ |
+|------|------|--------|
+| Play アプリアイコン | `store/assets/icon-512.png` | 512×512 |
+| Feature Graphic | `store/assets/feature-graphic-1024x500.png` | 1024×500 |
+| Feature Graphic 背景 | `store/assets/feature-graphic-background.png` | 1024×500（アイコン背景） |
+| Feature Graphic 前景 | `store/assets/feature-graphic-foreground.png` | 1024×500（透過 PNG） |
+| Adaptive 前景 | `store/assets/adaptive-foreground-1024.png` | 1024×1024（セーフゾーン付き） |
+| スクショ 16:9 | `store/assets/screenshots-16x9/` | 1920×1080 |
+| スクショ 縦 | `store/screenshots/` | 1290×2796 |
+| 掲載文 | `store/listing/` | — |
+| 再生成 | `pnpm store:assets` / `pnpm store:screenshots:16x9` |
 
 ## 提出前チェック（人がやること）
 

@@ -96,7 +96,7 @@ export function OnboardingScreen({
         <>
           <div style={{ fontSize: 22, fontWeight: 800, color: "#253028" }}>テンプレート</div>
           <p style={{ fontSize: 13, color: "#7a9182", marginTop: 8, lineHeight: 1.5 }}>
-            日・週・月のマスをまとめて入れます。スキップもできます。
+            用意した項目からランダムにマスへ入れます。スキップもできます。あとからマス編集・設定で変更できます。
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 20 }}>
             <button
@@ -141,7 +141,7 @@ export function OnboardingScreen({
               fontWeight: 600,
             }}
           >
-            ヒント: 設定 → 難易度で「やさしい／むずかしい」を一括変更できます。マスは「今日休み」にできます。
+            ヒント: 設定 → 難易度で「やさしい／ふつう／むずかしい」を一括変更できます（フリーマスの有無と目標ライン数が変わります）。マスは「今日休み」にできます。
           </div>
         </>
       )}

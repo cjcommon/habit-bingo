@@ -154,11 +154,14 @@ export function BingoPanel({
 
       <div
         style={{
-          textAlign: "center",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
           paddingTop: 10,
           paddingBottom: 4,
           flexShrink: 0,
-          /* Extra hit area so taps aren't swallowed by OS/browser chrome */
           minHeight: 44,
         }}
       >
@@ -166,16 +169,16 @@ export function BingoPanel({
           type="button"
           onClick={onEdit}
           style={{
-            background: "none",
+            background: "#6aaa8a",
             border: "none",
-            fontSize: 12,
-            fontWeight: 700,
-            color: "#8ec4a8",
+            borderRadius: 10,
+            fontSize: 13,
+            fontWeight: 800,
+            color: "white",
             cursor: "pointer",
             fontFamily: "inherit",
-            textDecoration: "underline",
-            textUnderlineOffset: 3,
-            padding: "10px 8px",
+            padding: "10px 16px",
+            minHeight: 40,
           }}
         >
           {PERIOD_LABEL[period]}のマスを編集
@@ -184,7 +187,6 @@ export function BingoPanel({
           type="button"
           onClick={onHistory}
           style={{
-            marginLeft: 8,
             background: "none",
             border: "none",
             fontSize: 12,
@@ -204,7 +206,6 @@ export function BingoPanel({
             type="button"
             onClick={onShare}
             style={{
-              marginLeft: 8,
               background: "none",
               border: "none",
               fontSize: 12,
@@ -221,7 +222,7 @@ export function BingoPanel({
           </button>
         )}
         {showSkip && (
-          <div style={{ marginTop: 6, fontSize: 10, color: "#a8bfb4", fontWeight: 600 }}>
+          <div style={{ width: "100%", textAlign: "center", marginTop: 2, fontSize: 10, color: "#a8bfb4", fontWeight: 600 }}>
             長押しで「今日休み」
           </div>
         )}

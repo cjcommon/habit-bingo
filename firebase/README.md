@@ -29,18 +29,9 @@
 ```bash
 cp apps/web/.env.example apps/web/.env
 # apiKey / appId / messagingSenderId などを転記
-# 任意: VITE_PRIVACY_POLICY_URL / VITE_TERMS_URL / VITE_SUPPORT_URL
 ```
 
 設定画面の「Googleでログイン」で同期が始まります。データは `users/{uid}/sync/state` に保存されます。
-
-## 法務ページのホスト公開
-
-`apps/web/public/legal/` を次のパスへデプロイする想定です。
-
-- `https://cosmojapan.net/apps/habitbingo/privacy` ← privacy.html
-- `https://cosmojapan.net/apps/habitbingo/terms` ← terms.html
-- `https://cosmojapan.net/apps/habitbingo/support` ← support.html
 
 ## バックエンド（Admin SDK・任意）
 

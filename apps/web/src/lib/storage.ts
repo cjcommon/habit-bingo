@@ -228,6 +228,63 @@ export function cellsFromLabels(labels: string[], size: BoardSize = BOARD_SIZE):
   );
 }
 
+/** Fisher–Yates */
+export function shuffleCopy<T>(items: T[]): T[] {
+  const next = [...items];
+  for (let i = next.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [next[i], next[j]] = [next[j], next[i]];
+  }
+  return next;
+}
+
+/** プールから重複を避けつつ count 件ランダム選出（足りなければ周回） */
+export function pickLabels(pool: string[], count: number): string[] {
+  const cleaned = pool.map((s) => s.trim()).filter(Boolean);
+  if (count <= 0) return [];
+  if (cleaned.length === 0) return Array.from({ length: count }, () => "");
+  const out: string[] = [];
+  let bag = shuffleCopy(cleaned);
+  while (out.length < count) {
+    if (bag.length === 0) bag = shuffleCopy(cleaned);
+    out.push(bag.pop()!);
+  }
+  return out;
+}
+
+/** 用意された項目からランダムに盤サイズ分を選んで HabitCell 化 */
+export function cellsFromPool(pool: string[], size: BoardSize = BOARD_SIZE): HabitCell[] {
+  return pickLabels(pool, cellCount(size)).map((label) => makeCell(label));
+}
+
+/**
+ * 空マスをプールからランダム補充する。
+ * 既存の非空ラベルは維持し、不足分だけ埋める。
+ */
+export function fillEmptyFromPool(
+  cells: HabitCell[],
+  pool: string[],
+  size: BoardSize = BOARD_SIZE,
+): HabitCell[] {
+  const count = cellCount(size);
+  const next = padCells(cells, size).map((c) => normalizeCell(c));
+  const used = new Set(next.map((c) => c.label.trim()).filter(Boolean));
+  const candidates = shuffleCopy(
+    pool.map((s) => s.trim()).filter((s) => s && !used.has(s)),
+  );
+  let ci = 0;
+  for (let i = 0; i < count; i++) {
+    if (next[i].label.trim()) continue;
+    let label = candidates[ci++];
+    if (!label) {
+      const fallback = pickLabels(pool, 1)[0] ?? "";
+      label = fallback;
+    }
+    next[i] = makeCell(label);
+  }
+  return next;
+}
+
 export function padCells(cells: HabitCell[], size: BoardSize = BOARD_SIZE): HabitCell[] {
   const count = cellCount(size);
   const next = cells.map((c) => normalizeCell(c));

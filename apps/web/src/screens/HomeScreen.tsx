@@ -174,34 +174,40 @@ export function HomeScreen({
     pushUndo();
     const { nextOn, nextTimes } = nextStampPress(cell, i in stampsByPeriod[period]);
 
+    const stampKey = periodKey(period, new Date(), weekStart);
+    const nextStamps = setStampAt(stampsByPeriod, period, i, nextOn, stampKey);
+    const shown = visibleStamps(nextStamps[period], freeSpace, period, weekStart, boardSize);
+    const lines = completedLines(shown, boardSize);
+    const prevLines = prevLinesRef.current;
+    const reaches = reachLines(shown, boardSize);
+    const prevReach = prevReachRef.current;
+
     setHabitsByPeriod((prev) => setCellTimes(prev, period, i, nextTimes));
 
-    setStampsByPeriod((prev) => {
-      const next = setStampAt(prev, period, i, nextOn, periodKey(period, new Date(), weekStart));
+    setStampsByPeriod(() => {
       if (nextOn) {
         setAnimatingCell(i);
         setTimeout(() => setAnimatingCell(null), ANIMATION_MS);
       }
-      const shown = visibleStamps(next[period], freeSpace, period, weekStart, boardSize);
-      const lines = completedLines(shown, boardSize);
-      if (lines.length > prevLinesRef.current) {
-        const gained = lines.length - prevLinesRef.current;
-        const newLine = lines[prevLinesRef.current] ?? lines[0];
+      if (lines.length > prevLines) {
+        const gained = lines.length - prevLines;
+        const newLine = lines[prevLines] ?? lines[0];
         setCeleb({ line: newLine, count: lines.length });
         onBingoLines?.(gained);
-        onFeedbackBingo();
-      } else if (nextOn) {
-        onFeedbackStamp();
-      }
-      const reaches = reachLines(shown, boardSize);
-      if (reachNotify && reaches.length > prevReachRef.current && lines.length === prevLinesRef.current) {
-        sendReachNotification(period, reaches.length);
-        onFeedbackReach();
       }
       prevLinesRef.current = lines.length;
       prevReachRef.current = reaches.length;
-      return next;
+      return nextStamps;
     });
+
+    if (nextOn) {
+      if (lines.length > prevLines) onFeedbackBingo();
+      else onFeedbackStamp();
+    }
+    if (reachNotify && reaches.length > prevReach && lines.length === prevLines) {
+      sendReachNotification(period, reaches.length);
+      onFeedbackReach();
+    }
 
     if (period === "daily") {
       setDailyLog((prev) => patchDailyLog(prev, todayKey(), i, nextOn, freeSpace, boardSize));

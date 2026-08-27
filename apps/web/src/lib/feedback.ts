@@ -6,7 +6,9 @@ function ctx(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
     if (!audioCtx) {
-      const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AC =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       audioCtx = new AC();
     }
     return audioCtx;
@@ -33,21 +35,27 @@ function beep(freq: number, durationMs: number, gain = 0.04): void {
   osc.stop(now + durationMs / 1000 + 0.02);
 }
 
-export function vibrate(pattern: number | number[] = 12): void {
+/** iOS Safari / WKWebView は未対応。Android WebView は VIBRATE 権限が必要。 */
+export function canUseHaptic(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+}
+
+export function vibrate(pattern: number | number[] = 30): boolean {
+  if (!canUseHaptic()) return false;
   try {
-    navigator.vibrate?.(pattern);
+    return navigator.vibrate(pattern);
   } catch {
-    // ignore
+    return false;
   }
 }
 
 export function feedbackStamp(sound: boolean, haptic: boolean): void {
-  if (haptic) vibrate(10);
+  if (haptic && canUseHaptic()) vibrate(30);
   if (sound) beep(660, 60);
 }
 
 export function feedbackReach(sound: boolean, haptic: boolean): void {
-  if (haptic) vibrate([12, 40, 12]);
+  if (haptic && canUseHaptic()) vibrate([35, 50, 35]);
   if (sound) {
     beep(740, 50);
     setTimeout(() => beep(880, 70), 70);
@@ -55,7 +63,7 @@ export function feedbackReach(sound: boolean, haptic: boolean): void {
 }
 
 export function feedbackBingo(sound: boolean, haptic: boolean): void {
-  if (haptic) vibrate([20, 40, 20, 40, 40]);
+  if (haptic && canUseHaptic()) vibrate([40, 60, 40, 60, 80]);
   if (sound) {
     beep(523, 80);
     setTimeout(() => beep(659, 80), 90);

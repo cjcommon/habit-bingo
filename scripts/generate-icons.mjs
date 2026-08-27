@@ -18,6 +18,8 @@ const SAGE_SOFT = "#eef6f1";
 const MASTER = path.join(BRAND, "icon-1024.png");
 const FORE = path.join(BRAND, "icon-foreground.png");
 const FEATURE = path.join(BRAND, "feature-graphic.png");
+const FEATURE_BG = path.join(BRAND, "feature-graphic-background.png");
+const FEATURE_FG = path.join(BRAND, "feature-graphic-foreground.png");
 
 async function ensureDir(dir) {
   await fs.promises.mkdir(dir, { recursive: true });
@@ -79,11 +81,15 @@ async function makeSplash(src, w, h, out, bg = SAGE_SOFT) {
 }
 
 async function main() {
-  for (const f of [MASTER, FORE, FEATURE]) {
+  for (const f of [MASTER, FORE]) {
     if (!fs.existsSync(f)) {
       console.error("Missing brand asset:", f);
       process.exit(1);
     }
+  }
+  if (!fs.existsSync(FEATURE)) {
+    console.error("Missing feature-graphic.png — run: node scripts/generate-feature-graphic.mjs");
+    process.exit(1);
   }
 
   // PWA
@@ -93,13 +99,25 @@ async function main() {
   await resizeCover(MASTER, 32, path.join(WEB, "public/favicon-32.png"));
   await resizeCover(MASTER, 1024, path.join(WEB, "public/app-icon.png"));
 
-  // Store
+  // Store（合成済み feature-graphic.png を 1024×500 に）
   const featureBuf = await sharp(FEATURE)
     .resize(1024, 500, { fit: "cover", position: "centre" })
     .png()
     .toBuffer();
   await writePng(featureBuf, path.join(WEB, "public/store/feature-graphic-1024x500.png"));
   await fs.promises.copyFile(FEATURE, path.join(WEB, "public/store/feature-graphic.png"));
+  if (fs.existsSync(FEATURE_BG)) {
+    await fs.promises.copyFile(
+      FEATURE_BG,
+      path.join(WEB, "public/store/feature-graphic-background.png"),
+    );
+  }
+  if (fs.existsSync(FEATURE_FG)) {
+    await fs.promises.copyFile(
+      FEATURE_FG,
+      path.join(WEB, "public/store/feature-graphic-foreground.png"),
+    );
+  }
 
   // Android launcher densities (legacy full icons)
   const densities = [
@@ -110,6 +128,13 @@ async function main() {
     ["xxxhdpi", 192, 432],
   ];
   const res = path.join(WEB, "android/app/src/main/res");
+
+  // pet-diary 同様: drawable-nodpi に背景画像（アダプティブアイコン用）
+  const nodpiDir = path.join(res, "drawable-nodpi");
+  await writePng(
+    await sharp(MASTER).png().toBuffer(),
+    path.join(nodpiDir, "ic_launcher_background_image.png"),
+  );
   for (const [name, legacy, fore] of densities) {
     const dir = path.join(res, `mipmap-${name}`);
     await resizeCover(MASTER, legacy, path.join(dir, "ic_launcher.png"));
@@ -134,6 +159,18 @@ async function main() {
   for (const [folder, w, h] of splashSpecs) {
     await makeSplash(MASTER, w, h, path.join(res, folder, "splash.png"));
   }
+
+  // Adaptive icon XML — pet-diary 同様に背景画像を参照
+  const anydpiDir = path.join(res, "mipmap-anydpi-v26");
+  const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background_image"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+`;
+  await fs.promises.writeFile(path.join(anydpiDir, "ic_launcher.xml"), adaptiveXml);
+  await fs.promises.writeFile(path.join(anydpiDir, "ic_launcher_round.xml"), adaptiveXml);
+  console.log("wrote", path.relative(ROOT, path.join(anydpiDir, "ic_launcher.xml")));
 
   // Keep a vector-ish SVG source for design edits
   const svg = `<?xml version="1.0" encoding="UTF-8"?>

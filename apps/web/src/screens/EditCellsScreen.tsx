@@ -9,7 +9,7 @@ import {
   PERIOD_LABEL,
 } from "@habit-bingo/types";
 import { HABIT_COLORS, HABIT_LABEL_MAX, HABIT_NOTE_MAX, TEMPLATE_NAME_MAX, TEMPLATES } from "../constants";
-import { cellsFromLabels, cloneCellsAsTemplate, padCells, reorderCells, type HabitCell, type UserTemplate } from "../lib/storage";
+import { cellsFromPool, cloneCellsAsTemplate, padCells, reorderCells, type HabitCell, type UserTemplate } from "../lib/storage";
 import { copyText, decodeTemplateShare, encodeTemplateShare } from "../lib/templateShare";
 import { styles } from "../theme";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -160,7 +160,7 @@ export function EditCellsScreen({
                     key={name}
                     type="button"
                     onClick={() =>
-                      applyCells(cellsFromLabels([...TEMPLATES[name][period]], boardSize))
+                      applyCells(cellsFromPool(TEMPLATES[name][period], boardSize))
                     }
                     style={{
                       flex: "1 1 30%",

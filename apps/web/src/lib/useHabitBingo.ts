@@ -34,7 +34,7 @@ import {
   remainingCells,
   todaySummaryLine,
 } from "@habit-bingo/utils";
-import { DEFAULT_HABITS, TEMPLATES } from "../constants";
+import { DEFAULT_HABIT_POOLS, DEFAULT_HABITS, TEMPLATES } from "../constants";
 import { visibleStamps } from "./bingo";
 import {
   nextStampPress,
@@ -63,7 +63,8 @@ import {
   activeProfile as getActiveProfile,
   applyDifficultyPreset,
   applyTheme,
-  cellsFromLabels,
+  cellsFromPool,
+  fillEmptyFromPool,
   clearLocalStorage,
   coerceRoot,
   createDefaultRoot,
@@ -449,28 +450,28 @@ export function useHabitBingo() {
     if (todaySkipSet.has(i)) return;
     pushUndo();
     const { nextOn, nextTimes } = nextStampPress(cell, i in stampsByPeriod.daily);
+    const nextStamps = setStampAt(stampsByPeriod, "daily", i, nextOn, todayKey());
+    const shown = visibleStamps(
+      nextStamps.daily,
+      settings.freeSpace,
+      "daily",
+      settings.weekStart,
+      boardSize,
+    );
+    const lines = completedLines(shown, boardSize).length;
+    const prevLines = completedLines(dailyShown, boardSize).length;
+
     setHabitsByPeriod((prev) => setCellTimes(prev, "daily", i, nextTimes));
-    setStampsByPeriod((prev) => {
-      const next = setStampAt(prev, "daily", i, nextOn, todayKey());
-      const shown = visibleStamps(
-        next.daily,
-        settings.freeSpace,
-        "daily",
-        settings.weekStart,
-        boardSize,
-      );
-      const lines = completedLines(shown, boardSize).length;
-      const prevLines = completedLines(dailyShown, boardSize).length;
-      if (nextOn) {
-        if (lines > prevLines) {
-          setLifetimeBingoLines((n) => n + (lines - prevLines));
-          feedbackBingo(settings.feedbackSound, settings.feedbackHaptic);
-        } else {
-          feedbackStamp(settings.feedbackSound, settings.feedbackHaptic);
-        }
+    setStampsByPeriod(() => nextStamps);
+
+    if (nextOn) {
+      if (lines > prevLines) {
+        setLifetimeBingoLines((n) => n + (lines - prevLines));
+        feedbackBingo(settings.feedbackSound, settings.feedbackHaptic);
+      } else {
+        feedbackStamp(settings.feedbackSound, settings.feedbackHaptic);
       }
-      return next;
-    });
+    }
     setDailyLog((prev) =>
       patchDailyLog(prev, todayKey(), i, nextOn, false, boardSize),
     );
@@ -779,13 +780,18 @@ export function useHabitBingo() {
     if (opts.templateName && TEMPLATES[opts.templateName]) {
       const tpl = TEMPLATES[opts.templateName];
       habits = {
-        daily: cellsFromLabels(tpl.daily, opts.size),
-        weekly: cellsFromLabels(tpl.weekly, opts.size),
-        monthly: cellsFromLabels(tpl.monthly, opts.size),
+        daily: cellsFromPool(tpl.daily, opts.size),
+        weekly: cellsFromPool(tpl.weekly, opts.size),
+        monthly: cellsFromPool(tpl.monthly, opts.size),
       };
       setHabitsByPeriod(habits);
     } else if (opts.size !== settings.size) {
-      habits = resizeHabitsByPeriod(habitsByPeriod, opts.size);
+      const resized = resizeHabitsByPeriod(habitsByPeriod, opts.size);
+      habits = {
+        daily: fillEmptyFromPool(resized.daily, DEFAULT_HABIT_POOLS.daily, opts.size),
+        weekly: fillEmptyFromPool(resized.weekly, DEFAULT_HABIT_POOLS.weekly, opts.size),
+        monthly: fillEmptyFromPool(resized.monthly, DEFAULT_HABIT_POOLS.monthly, opts.size),
+      };
       setHabitsByPeriod(habits);
     }
     const dateKey = todayKey();
@@ -810,7 +816,14 @@ export function useHabitBingo() {
     }
     pushUndo();
     const dateKey = todayKey();
-    setHabitsByPeriod((prev) => resizeHabitsByPeriod(prev, next));
+    setHabitsByPeriod((prev) => {
+      const resized = resizeHabitsByPeriod(prev, next);
+      return {
+        daily: fillEmptyFromPool(resized.daily, DEFAULT_HABIT_POOLS.daily, next),
+        weekly: fillEmptyFromPool(resized.weekly, DEFAULT_HABIT_POOLS.weekly, next),
+        monthly: fillEmptyFromPool(resized.monthly, DEFAULT_HABIT_POOLS.monthly, next),
+      };
+    });
     setStampsByPeriod((prev) =>
       resizeStampsByPeriod(prev, next, settings.freeSpace, dateKey),
     );

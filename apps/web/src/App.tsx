@@ -11,7 +11,6 @@ import { EditCellsScreen } from "./screens/EditCellsScreen";
 import { HistoryScreen } from "./screens/HistoryScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { OnboardingScreen } from "./screens/OnboardingScreen";
-import { PrivacyScreen, SupportScreen, TermsScreen } from "./screens/LegalScreens";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { StatsScreen } from "./screens/StatsScreen";
 import { TodayWidget } from "./screens/TodayWidget";
@@ -163,9 +162,6 @@ export default function App() {
           onLogout={() => void app.sync.logout()}
           onHistory={() => app.setScreen("history")}
           onWeekly={() => app.setScreen("weekly")}
-          onPrivacy={() => app.setScreen("privacy")}
-          onTerms={() => app.setScreen("terms")}
-          onSupport={() => app.setScreen("support")}
           online={app.online}
           canInstallPwa={pwa.canInstall}
           pwaInstalled={pwa.installed}
@@ -242,15 +238,6 @@ export default function App() {
             })
           }
         />
-      )}
-      {app.screen === "privacy" && (
-        <PrivacyScreen onBack={() => app.setScreen("settings")} />
-      )}
-      {app.screen === "terms" && (
-        <TermsScreen onBack={() => app.setScreen("settings")} />
-      )}
-      {app.screen === "support" && (
-        <SupportScreen onBack={() => app.setScreen("settings")} />
       )}
       {app.selectedDay && app.screen === "home" && (
         <DayDetailSheet

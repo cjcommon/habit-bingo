@@ -43,10 +43,7 @@ export type Screen =
   | "settings"
   | "history"
   | "stats"
-  | "weekly"
-  | "privacy"
-  | "terms"
-  | "support";
+  | "weekly";
 
 export type ThemeId = "sage" | "coral" | "ocean" | "lavender" | "autumn";
 
@@ -74,14 +71,23 @@ export const DIFFICULTY_LABEL: Record<DifficultyId, string> = {
   custom: "カスタム",
 };
 
-/** 難易度プリセット（custom 以外） */
+/** 難易度プリセット（custom 以外）— 差が分かるよう段階を明確化 */
 export const DIFFICULTY_PRESETS: Record<
   Exclude<DifficultyId, "custom">,
   { freeSpace: boolean; targetLines: number }
 > = {
+  /** フリーマスあり・目標1ライン（達成しやすい） */
   easy: { freeSpace: true, targetLines: 1 },
-  normal: { freeSpace: true, targetLines: 2 },
-  hard: { freeSpace: false, targetLines: 3 },
+  /** フリーマスなし・目標2ライン */
+  normal: { freeSpace: false, targetLines: 2 },
+  /** フリーマスなし・目標4ライン（本格） */
+  hard: { freeSpace: false, targetLines: 4 },
+};
+
+export const DIFFICULTY_HINT: Record<Exclude<DifficultyId, "custom">, string> = {
+  easy: "フリーあり / 目標1ライン",
+  normal: "フリーなし / 目標2ライン",
+  hard: "フリーなし / 目標4ライン",
 };
 
 export type AchievementId =

@@ -2,6 +2,7 @@ import { useRef, type CSSProperties } from "react";
 import type { HabitPeriod, ReminderSlotId, Settings } from "@habit-bingo/types";
 import {
   BOARD_SIZES,
+  DIFFICULTY_HINT,
   DIFFICULTY_IDS,
   DIFFICULTY_LABEL,
   MAX_PROFILES,
@@ -11,7 +12,7 @@ import {
   REMINDER_SLOT_LABEL,
 } from "@habit-bingo/types";
 import { THEME_OPTIONS } from "../constants";
-import { LEGAL } from "../content/legal";
+import { canUseHaptic } from "../lib/feedback";
 import { requestNotifyPermission } from "../lib/reminders";
 import { APP_VERSION } from "../version";
 import { ScreenHeader } from "../components/ScreenHeader";
@@ -34,9 +35,6 @@ export function SettingsScreen({
   onLogout,
   onHistory,
   onWeekly,
-  onPrivacy,
-  onTerms,
-  onSupport,
   onExport,
   onImportFile,
   onManualReset,
@@ -67,9 +65,6 @@ export function SettingsScreen({
   onLogout: () => void;
   onHistory: () => void;
   onWeekly: () => void;
-  onPrivacy: () => void;
-  onTerms: () => void;
-  onSupport: () => void;
   onExport: () => void;
   onImportFile: (file: File) => void;
   onManualReset: (period: HabitPeriod) => void;
@@ -146,6 +141,17 @@ export function SettingsScreen({
     color: "#253028",
     cursor: "pointer",
   });
+
+  function otherLabel(title: string, detail: string) {
+    return (
+      <>
+        <div style={{ fontSize: 14, fontWeight: 700, color: "inherit" }}>{title}</div>
+        <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1, fontWeight: 600, lineHeight: 1.4 }}>
+          {detail}
+        </div>
+      </>
+    );
+  }
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -333,7 +339,7 @@ export function SettingsScreen({
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>難易度</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
-              フリーマスと目標ラインを一括設定
+              フリーマスの有無と目標ライン数で差をつけます
             </div>
           </div>
         </div>
@@ -352,7 +358,7 @@ export function SettingsScreen({
               type="button"
               onClick={() => onDifficultyChange(id)}
               style={{
-                padding: "6px 12px",
+                padding: "8px 12px",
                 borderRadius: 8,
                 border: settings.difficulty === id ? "none" : "1px solid #c5ddd0",
                 background: settings.difficulty === id ? "#6aaa8a" : "white",
@@ -361,9 +367,21 @@ export function SettingsScreen({
                 fontSize: 12,
                 fontFamily: "inherit",
                 cursor: "pointer",
+                textAlign: "left",
+                lineHeight: 1.35,
               }}
             >
-              {DIFFICULTY_LABEL[id]}
+              <div>{DIFFICULTY_LABEL[id]}</div>
+              <div
+                style={{
+                  fontSize: 10,
+                  fontWeight: 600,
+                  opacity: settings.difficulty === id ? 0.9 : 0.75,
+                  marginTop: 2,
+                }}
+              >
+                {DIFFICULTY_HINT[id]}
+              </div>
             </button>
           ))}
           {settings.difficulty === "custom" && (
@@ -507,20 +525,22 @@ export function SettingsScreen({
             }
           />
         </div>
-        <div style={rowStyle(true)}>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>バイブ</div>
-            <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
-              スタンプ・ビンゴ時に振動する
+        {canUseHaptic() && (
+          <div style={rowStyle(true)}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>バイブ</div>
+              <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
+                スタンプ・ビンゴ時に振動する（Android）
+              </div>
             </div>
+            <Toggle
+              on={settings.feedbackHaptic}
+              onToggle={() =>
+                onChange({ ...settings, feedbackHaptic: !settings.feedbackHaptic })
+              }
+            />
           </div>
-          <Toggle
-            on={settings.feedbackHaptic}
-            onToggle={() =>
-              onChange({ ...settings, feedbackHaptic: !settings.feedbackHaptic })
-            }
-          />
-        </div>
+        )}
 
         <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
           テーマ
@@ -549,10 +569,10 @@ export function SettingsScreen({
         </div>
         <div style={{ background: "white" }}>
           <button type="button" onClick={onHistory} style={otherBtnStyle()}>
-            過去の盤を見る
+            {otherLabel("過去の盤を見る", "リセット前に保存した盤を確認・復元します")}
           </button>
           <button type="button" onClick={onWeekly} style={otherBtnStyle()}>
-            週次レビュー
+            {otherLabel("週次レビュー", "直近7日の達成状況をまとめて振り返ります")}
           </button>
           <button
             type="button"
@@ -562,11 +582,14 @@ export function SettingsScreen({
             }}
             style={otherBtnStyle()}
           >
-            今日の盤（ホーム画面用）
+            {otherLabel(
+              "今日の盤（ホーム画面用）",
+              "今日のデイリー盤だけを表示します。ホーム追加のショートカット向けです",
+            )}
           </button>
           {canInstallPwa && onInstallPwa && (
             <button type="button" onClick={onInstallPwa} style={otherBtnStyle()}>
-              ホーム画面に追加（PWA）
+              {otherLabel("ホーム画面に追加（PWA）", "ブラウザからアプリのように起動できるようにします")}
             </button>
           )}
           {pwaInstalled && (
@@ -575,14 +598,14 @@ export function SettingsScreen({
             </div>
           )}
           <button type="button" onClick={onExport} style={otherBtnStyle()}>
-            データを書き出す
+            {otherLabel("データを書き出す", "ビンゴ・設定などをJSONファイルに保存します")}
           </button>
           <button
             type="button"
             onClick={() => importRef.current?.click()}
             style={otherBtnStyle()}
           >
-            データを読み込む
+            {otherLabel("データを読み込む", "書き出したJSONから盤と設定を復元します")}
           </button>
           <input
             ref={importRef}
@@ -600,21 +623,27 @@ export function SettingsScreen({
             onClick={() => onManualReset("daily")}
             style={otherBtnStyle()}
           >
-            デイリー盤を手動リセット
+            {otherLabel("デイリー盤を手動リセット", "今日のスタンプを消し、現在の盤を履歴に残します")}
           </button>
           <button
             type="button"
             onClick={() => onManualReset("weekly")}
             style={otherBtnStyle()}
           >
-            ウィークリー盤を手動リセット
+            {otherLabel(
+              "ウィークリー盤を手動リセット",
+              "今週のスタンプを消し、現在の盤を履歴に残します",
+            )}
           </button>
           <button
             type="button"
             onClick={() => onManualReset("monthly")}
             style={otherBtnStyle(true)}
           >
-            マンスリー盤を手動リセット
+            {otherLabel(
+              "マンスリー盤を手動リセット",
+              "今月のスタンプを消し、現在の盤を履歴に残します",
+            )}
           </button>
         </div>
         <div style={{ padding: "8px 20px 0", fontSize: 11, color: "#a8bfb4", lineHeight: 1.5 }}>
@@ -759,35 +788,6 @@ export function SettingsScreen({
         </div>
         <div style={{ padding: "8px 20px 0", fontSize: 11, color: "#a8bfb4", lineHeight: 1.5 }}>
           アカウント削除はログイン中のみ実行できます。Auth の完全削除には再ログインが必要な場合があります。
-        </div>
-
-        <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
-          法務・サポート
-        </div>
-        <div style={{ background: "white" }}>
-          <button type="button" onClick={onPrivacy} style={otherBtnStyle()}>
-            プライバシーポリシー
-          </button>
-          <button type="button" onClick={onTerms} style={otherBtnStyle()}>
-            利用規約
-          </button>
-          <button type="button" onClick={onSupport} style={otherBtnStyle()}>
-            サポート・お問い合わせ
-          </button>
-          <a
-            href={`mailto:${LEGAL.contactEmail}?subject=${encodeURIComponent("習慣ビンゴ お問い合わせ")}`}
-            style={{
-              ...otherBtnStyle(true),
-              display: "block",
-              textDecoration: "none",
-              color: "#253028",
-            }}
-          >
-            メールで問い合わせ（{LEGAL.contactEmail}）
-          </a>
-        </div>
-        <div style={{ padding: "8px 20px 0", fontSize: 11, color: "#a8bfb4", lineHeight: 1.5 }}>
-          公開ページ（ホスト反映後）: {LEGAL.supportUrl}
         </div>
 
         <div
