@@ -22,6 +22,8 @@ export function BingoPanel({
   skippedIndices = [],
   onToggleSkip,
   showSkip = false,
+  isRestToday = false,
+  onToggleRestToday,
 }: {
   period: HabitPeriod;
   onPeriodChange: (p: HabitPeriod) => void;
@@ -37,6 +39,8 @@ export function BingoPanel({
   skippedIndices?: number[];
   onToggleSkip?: (i: number) => void;
   showSkip?: boolean;
+  isRestToday?: boolean;
+  onToggleRestToday?: () => void;
 }) {
   const dense = boardSize >= 5;
   const total = cellCount(boardSize);
@@ -228,18 +232,39 @@ export function BingoPanel({
         >
           過去の盤
         </button>
-        {showSkip && (
+        {showSkip && onToggleRestToday && (
           <div
             style={{
-              width: "100%",
-              textAlign: "center",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexWrap: "wrap",
+              gap: dense ? 5 : 8,
               marginTop: dense ? 0 : 2,
               fontSize: dense ? 9 : 10,
               color: "#a8bfb4",
               fontWeight: 600,
             }}
           >
-            長押しで「今日休み」
+            <button
+              type="button"
+              onClick={onToggleRestToday}
+              style={{
+                border: "1px solid #e4d0a8",
+                borderRadius: 99,
+                background: isRestToday ? "#fbf6ee" : "white",
+                color: "#a67a32",
+                cursor: "pointer",
+                fontFamily: "inherit",
+                fontSize: dense ? 9 : 10,
+                fontWeight: 800,
+                padding: dense ? "3px 8px" : "4px 10px",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {isRestToday ? "お休み解除" : "今日お休み"}
+            </button>
+            <span>長押しで「今日休み」</span>
           </div>
         )}
       </div>

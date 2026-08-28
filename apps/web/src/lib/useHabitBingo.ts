@@ -45,11 +45,6 @@ import {
   setStampAt,
   todayKey,
 } from "./cellToggle";
-import {
-  exportCurrentState,
-  parseImportJson,
-  readFileAsText,
-} from "./exportImport";
 import { feedbackBingo, feedbackReach, feedbackStamp } from "./feedback";
 import {
   isReminderDue,
@@ -439,40 +434,11 @@ export function useHabitBingo() {
   );
   const todaySkips = dailySkips[todayKey()] ?? [];
   const todaySkipSet = useMemo(() => new Set(todaySkips), [todaySkips]);
-  const dailyDone = Object.keys(dailyShown).length;
   const dailyEffectiveDone = Math.min(
     totalCells,
     new Set([...Object.keys(dailyShown).map(Number), ...todaySkips]).size,
   );
   const summary = todaySummaryLine(dailyEffectiveDone, totalCells);
-
-  const weekShown = useMemo(
-    () =>
-      visibleStamps(
-        stampsByPeriod.weekly,
-        settings.freeSpace,
-        "weekly",
-        settings.weekStart,
-        boardSize,
-      ),
-    [stampsByPeriod.weekly, settings.freeSpace, settings.weekStart, boardSize],
-  );
-  const weekDone = Object.keys(weekShown).length;
-  const monthShown = useMemo(
-    () =>
-      visibleStamps(
-        stampsByPeriod.monthly,
-        settings.freeSpace,
-        "monthly",
-        settings.weekStart,
-        boardSize,
-      ),
-    [stampsByPeriod.monthly, settings.freeSpace, settings.weekStart, boardSize],
-  );
-  const monthLines = useMemo(
-    () => completedLines(monthShown, boardSize).length,
-    [monthShown, boardSize],
-  );
 
   const dayStats = useMemo(
     () => lastNDayStats(dailyLog, 14, totalCells, settings.restDays),
@@ -769,32 +735,6 @@ export function useHabitBingo() {
         restDays: has ? prev.restDays.filter((d) => d !== day) : [...prev.restDays, day],
       };
     });
-  }
-
-  async function importFromFile(file: File) {
-    const text = await readFileAsText(file);
-    const parsed = JSON.parse(text) as { data?: unknown };
-    const payload = parsed.data ?? parsed;
-    if (!window.confirm("バックアップで現在のデータを上書きします。よろしいですか？")) return;
-    // RootStore or single profile AppPersist
-    try {
-      const asRoot = coerceRoot(payload, DEFAULT_HABITS);
-      if (
-        (payload as RootStore).version === 2 ||
-        (payload as { profiles?: unknown }).profiles
-      ) {
-        applyRoot(asRoot);
-        saveRoot(asRoot);
-        return;
-      }
-    } catch {
-      // fall through
-    }
-    const next = parseImportJson(text);
-    applyActiveData(next);
-    setProfiles((prev) =>
-      prev.map((p) => (p.id === activeProfileId ? { ...p, data: next } : p)),
-    );
   }
 
   function switchProfile(id: string) {
@@ -1122,7 +1062,6 @@ export function useHabitBingo() {
     recordBingoLines: (gained: number) => {
       if (gained > 0) setLifetimeBingoLines((n) => n + gained);
     },
-    dailyEffectiveDone,
     boardHistory,
     userTemplates,
     selectedDay,
@@ -1154,10 +1093,6 @@ export function useHabitBingo() {
     toggleRestDay,
     isRestToday,
     dailyLines,
-    dailyDone,
-    weekDone,
-    monthLines,
-    targetMet,
     dayStats,
     weekStats,
     persist,
@@ -1171,8 +1106,6 @@ export function useHabitBingo() {
     clearAllLocalData,
     wipeAllData,
     deleteAccount,
-    exportData: () => exportCurrentState(root),
-    importFromFile,
     feedbackStamp: () => feedbackStamp(settings.feedbackSound, settings.feedbackHaptic),
     feedbackReach: () => feedbackReach(settings.feedbackSound, settings.feedbackHaptic),
     feedbackBingo: () => feedbackBingo(settings.feedbackSound, settings.feedbackHaptic),

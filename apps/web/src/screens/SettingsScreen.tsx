@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { HabitPeriod, ReminderSlotId, Settings } from "@habit-bingo/types";
 import {
   BOARD_SIZES,
@@ -34,10 +34,10 @@ export function SettingsScreen({
   onLogin,
   onLogout,
   onHistory,
+  onStats,
   onWeekly,
+  onManualReset,
   onShareBoard,
-  onExport,
-  onImportFile,
   online,
   canInstallPwa,
   onInstallPwa,
@@ -64,10 +64,10 @@ export function SettingsScreen({
   onLogin: () => void;
   onLogout: () => void;
   onHistory: () => void;
+  onStats: () => void;
   onWeekly: () => void;
+  onManualReset: () => void;
   onShareBoard: () => void;
-  onExport: () => void;
-  onImportFile: (file: File) => void;
   online: boolean;
   canInstallPwa?: boolean;
   onInstallPwa?: () => void;
@@ -82,8 +82,6 @@ export function SettingsScreen({
   onWipeAll: () => void;
   onDeleteAccount: () => void;
 }) {
-  const importRef = useRef<HTMLInputElement>(null);
-
   async function toggleReminder(period: HabitPeriod, enabled: boolean) {
     if (enabled) {
       const ok = await requestNotifyPermission();
@@ -164,9 +162,7 @@ export function SettingsScreen({
             {userEmail ? userEmail : "Googleアカウントでログイン"}
           </div>
           <div style={{ fontSize: 11, color: "#7a9182", marginTop: 4, lineHeight: 1.5 }}>
-            {configured
-              ? "同じGoogleアカウントでログインすると、機種変後もビンゴとカレンダーが復元されます。"
-              : "apps/web/.env に Firebase Web 設定を入れると同期できます。"}
+            Googleアカウントでログインすると、ビンゴとカレンダーを別の端末でも同期できます。
           </div>
           <div style={{ fontSize: 11, fontWeight: 700, color: "#6aaa8a", marginTop: 8 }}>
             {syncStatus}
@@ -553,8 +549,14 @@ export function SettingsScreen({
           <button type="button" onClick={onHistory} style={otherBtnStyle()}>
             {otherLabel("過去の盤を見る", "保存した盤を確認・復元します")}
           </button>
+          <button type="button" onClick={onStats} style={otherBtnStyle()}>
+            {otherLabel("統計", "直近14日の達成数・連続日数・称号を確認します")}
+          </button>
           <button type="button" onClick={onWeekly} style={otherBtnStyle()}>
             {otherLabel("週次レビュー", "直近7日の達成状況をまとめて振り返ります")}
+          </button>
+          <button type="button" onClick={onManualReset} style={{ ...otherBtnStyle(), color: "#c85834" }}>
+            {otherLabel("盤リセット", "ホームで選択中の期間の盤をリセットします")}
           </button>
           <button type="button" onClick={onShareBoard} style={otherBtnStyle()}>
             {otherLabel(
@@ -585,27 +587,6 @@ export function SettingsScreen({
               ホーム画面アプリとしてインストール済み
             </div>
           )}
-          <button type="button" onClick={onExport} style={otherBtnStyle()}>
-            {otherLabel("データを書き出す", "ビンゴ・設定などをJSONファイルに保存します")}
-          </button>
-          <button
-            type="button"
-            onClick={() => importRef.current?.click()}
-            style={otherBtnStyle()}
-          >
-            {otherLabel("データを読み込む", "書き出したJSONから盤と設定を復元します")}
-          </button>
-          <input
-            ref={importRef}
-            type="file"
-            accept=".json,application/json"
-            style={{ display: "none" }}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onImportFile(file);
-              e.target.value = "";
-            }}
-          />
         </div>
         <div style={{ padding: "8px 20px 0", fontSize: 11, color: "#a8bfb4", lineHeight: 1.5 }}>
           今日の盤はホーム画面に追加してウィジェット代わりに使えます。OS標準ウィジェットはアプリ化後に対応予定です。

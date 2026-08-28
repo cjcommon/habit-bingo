@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   AchievementId,
   BoardSize,
@@ -51,8 +51,6 @@ export function HomeScreen({
   onGear,
   onEdit,
   onHistory,
-  onStats,
-  onWeekly,
   onDaySelect,
   selectedDay,
   celeb,
@@ -70,14 +68,9 @@ export function HomeScreen({
   pushUndo,
   onUndo,
   canUndo,
-  onManualReset,
   online,
   dailyLines,
-  dailyDone,
-  weekDone,
-  monthLines,
   targetLines,
-  targetMet,
   isRestToday,
   onToggleRestToday,
   onFeedbackStamp,
@@ -85,12 +78,9 @@ export function HomeScreen({
   onFeedbackBingo,
   todaySkips = [],
   onToggleSkip,
-  achievements = {},
   newAchievement = null,
   onDismissAchievement,
   onBingoLines,
-  dailyEffectiveDone,
-  totalCells,
 }: {
   habitsByPeriod: HabitsByPeriod;
   setHabitsByPeriod: React.Dispatch<React.SetStateAction<HabitsByPeriod>>;
@@ -112,8 +102,6 @@ export function HomeScreen({
   onGear: () => void;
   onEdit: () => void;
   onHistory: () => void;
-  onStats: () => void;
-  onWeekly?: () => void;
   onDaySelect: (day: string) => void;
   selectedDay: string | null;
   celeb: { line: number[]; count: number; perfect?: boolean; allLines?: number[][] } | null;
@@ -131,14 +119,9 @@ export function HomeScreen({
   pushUndo: () => void;
   onUndo: () => void;
   canUndo: boolean;
-  onManualReset: () => void;
   online: boolean;
   dailyLines: number;
-  dailyDone: number;
-  weekDone: number;
-  monthLines: number;
   targetLines: number;
-  targetMet: boolean | null;
   isRestToday: boolean;
   onToggleRestToday: () => void;
   onFeedbackStamp: () => void;
@@ -146,12 +129,9 @@ export function HomeScreen({
   onFeedbackBingo: () => void;
   todaySkips?: number[];
   onToggleSkip?: (index: number) => void;
-  achievements?: Partial<Record<AchievementId, string>>;
   newAchievement?: AchievementId | null;
   onDismissAchievement?: () => void;
   onBingoLines?: (gained: number) => void;
-  dailyEffectiveDone?: number;
-  totalCells?: number;
 }) {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [month, setMonth] = useState(() => new Date().getMonth());
@@ -415,83 +395,6 @@ export function HomeScreen({
         </span>
         <span style={{ color: "#c5ddd0", flexShrink: 0 }}>·</span>
         <span style={{ flex: "1 1 140px", minWidth: 0, lineHeight: 1.4 }}>{summary}</span>
-        {isRestToday && (
-          <span
-            style={{
-              fontSize: 10,
-              color: "#a67a32",
-              background: "#fbf6ee",
-              padding: "2px 7px",
-              borderRadius: 99,
-              flexShrink: 0,
-            }}
-          >
-            お休み
-          </span>
-        )}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: denseBoard ? 4 : 6,
-          padding: `${chromePadY}px ${denseBoard ? 4 : 12}px`,
-          flexShrink: 0,
-        }}
-      >
-        <Badge
-          label="今日"
-          value={`${dailyEffectiveDone ?? dailyDone}/${totalCells ?? 9}`}
-          dense={denseBoard}
-        />
-        <Badge
-          label="ライン"
-          value={
-            targetLines > 0
-              ? `${dailyLines}/${targetLines}${targetMet ? " ✓" : ""}`
-              : `${dailyLines}`
-          }
-          accent={targetMet === true}
-          dense={denseBoard}
-        />
-        <Badge label="週" value={`${weekDone}/${totalCells ?? 9}`} dense={denseBoard} />
-        <Badge label="月ビンゴ" value={`${monthLines}`} dense={denseBoard} />
-        {Object.keys(achievements).length > 0 && (
-          <Badge label="称号" value={`${Object.keys(achievements).length}`} accent dense={denseBoard} />
-        )}
-        <button type="button" onClick={onStats} style={homePillBtn({ dense: denseBoard })}>
-          統計
-        </button>
-        {onWeekly && (
-          <button type="button" onClick={onWeekly} style={homePillBtn({ dense: denseBoard })}>
-            週次
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={onToggleRestToday}
-          style={homePillBtn({
-            dense: denseBoard,
-            border: "1px solid #e4d0a8",
-            background: isRestToday ? "#fbf6ee" : "white",
-            color: "#a67a32",
-          })}
-        >
-          {isRestToday ? "お休み解除" : "今日お休み"}
-        </button>
-        <button
-          type="button"
-          onClick={onManualReset}
-          style={homePillBtn({
-            dense: denseBoard,
-            border: "1px solid #f0cfc4",
-            color: "#c85834",
-          })}
-        >
-          盤リセット
-        </button>
       </div>
 
       {reminderBanner && (
@@ -532,7 +435,7 @@ export function HomeScreen({
 
       <div
         style={{
-          flex: denseBoard ? "1.45 1 62%" : "1 1 50%",
+          flex: denseBoard ? "1.9 1 72%" : "1.25 1 58%",
           minHeight: 0,
           display: "flex",
           flexDirection: "column",
@@ -553,12 +456,14 @@ export function HomeScreen({
           skippedIndices={period === "daily" ? todaySkips : []}
           onToggleSkip={onToggleSkip}
           showSkip={period === "daily" && Boolean(onToggleSkip)}
+          isRestToday={isRestToday}
+          onToggleRestToday={onToggleRestToday}
         />
       </div>
 
       <div
         style={{
-          flex: denseBoard ? "1 1 38%" : "1 1 50%",
+          flex: denseBoard ? "1 1 28%" : "1 1 42%",
           minHeight: 0,
           display: "flex",
           flexDirection: "column",
@@ -635,63 +540,6 @@ export function HomeScreen({
           onDismiss={() => setCeleb(null)}
         />
       )}
-    </div>
-  );
-}
-
-function homePillBtn(opts: CSSProperties & { dense?: boolean } = {}): CSSProperties {
-  const { dense, ...overrides } = opts;
-  return {
-    border: "1px solid #c5ddd0",
-    background: "white",
-    borderRadius: 99,
-    padding: dense ? "3px 8px" : "4px 10px",
-    fontSize: dense ? 9 : 10,
-    fontWeight: 800,
-    color: "#4e8f70",
-    cursor: "pointer",
-    fontFamily: "inherit",
-    whiteSpace: "nowrap",
-    flexShrink: 0,
-    ...overrides,
-  };
-}
-
-function Badge({
-  label,
-  value,
-  accent,
-  dense,
-}: {
-  label: string;
-  value: string;
-  accent?: boolean;
-  dense?: boolean;
-}) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "baseline",
-        gap: dense ? 3 : 4,
-        background: accent ? "#edf9f2" : "white",
-        border: `1px solid ${accent ? "#8ec4a8" : "#e4efe8"}`,
-        borderRadius: 99,
-        padding: dense ? "3px 7px" : "4px 10px",
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-      }}
-    >
-      <span style={{ fontSize: dense ? 8 : 9, fontWeight: 700, color: "#a8bfb4" }}>{label}</span>
-      <span
-        style={{
-          fontSize: dense ? 10 : 11,
-          fontWeight: 800,
-          color: accent ? "#3c7259" : "#253028",
-        }}
-      >
-        {value}
-      </span>
     </div>
   );
 }

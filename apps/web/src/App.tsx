@@ -1,4 +1,4 @@
-import { PERIOD_LABEL, cellCount } from "@habit-bingo/types";
+import { PERIOD_LABEL } from "@habit-bingo/types";
 import { useHabitBingo } from "./lib/useHabitBingo";
 import { usePwaInstall } from "./lib/pwaInstall";
 import { useViewportSafeArea } from "./lib/useViewportSafeArea";
@@ -101,8 +101,6 @@ export default function App() {
           onGear={() => app.setScreen("settings")}
           onEdit={() => app.setScreen("edit")}
           onHistory={() => app.setScreen("history")}
-          onStats={() => app.setScreen("stats")}
-          onWeekly={() => app.setScreen("weekly")}
           onDaySelect={(d) => app.setSelectedDay(d)}
           selectedDay={app.selectedDay}
           celeb={app.celeb}
@@ -120,14 +118,9 @@ export default function App() {
           pushUndo={app.pushUndo}
           onUndo={app.undo}
           canUndo={app.canUndo}
-          onManualReset={() => app.manualReset(app.period)}
           online={app.online}
           dailyLines={app.dailyLines}
-          dailyDone={app.dailyDone}
-          weekDone={app.weekDone}
-          monthLines={app.monthLines}
           targetLines={app.settings.targetLines}
-          targetMet={app.targetMet}
           isRestToday={app.isRestToday}
           onToggleRestToday={() => {
             const today = new Date();
@@ -139,12 +132,9 @@ export default function App() {
           onFeedbackBingo={app.feedbackBingo}
           todaySkips={app.todaySkips}
           onToggleSkip={app.toggleSkipToday}
-          achievements={app.achievements}
           newAchievement={app.newAchievement}
           onDismissAchievement={app.dismissAchievement}
           onBingoLines={app.recordBingoLines}
-          dailyEffectiveDone={app.dailyEffectiveDone}
-          totalCells={cellCount(app.settings.size)}
         />
       )}
       {app.screen === "settings" && (
@@ -161,7 +151,9 @@ export default function App() {
           onLogin={() => void app.sync.login()}
           onLogout={() => void app.sync.logout()}
           onHistory={() => app.setScreen("history")}
+          onStats={() => app.setScreen("stats")}
           onWeekly={() => app.setScreen("weekly")}
+          onManualReset={() => app.manualReset(app.period)}
           onShareBoard={() => void shareCurrentBoard()}
           online={app.online}
           canInstallPwa={pwa.canInstall}
@@ -175,8 +167,6 @@ export default function App() {
               }
             });
           }}
-          onExport={app.exportData}
-          onImportFile={(file) => void app.importFromFile(file)}
           profiles={app.profiles}
           activeProfileId={app.activeProfileId}
           onSwitchProfile={app.switchProfile}
