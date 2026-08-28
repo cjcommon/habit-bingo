@@ -11,7 +11,6 @@ import {
 import { HABIT_COLORS, HABIT_LABEL_MAX, HABIT_NOTE_MAX, TEMPLATE_NAME_MAX, TEMPLATES } from "../constants";
 import { cellsFromPool, cloneCellsAsTemplate, padCells, reorderCells, type HabitCell, type UserTemplate } from "../lib/storage";
 import { copyText, decodeTemplateShare, encodeTemplateShare } from "../lib/templateShare";
-import { styles } from "../theme";
 import { ScreenHeader } from "../components/ScreenHeader";
 
 export function EditCellsScreen({
@@ -58,6 +57,22 @@ export function EditCellsScreen({
     setDraft(cloneCellsAsTemplate(cells, boardSize));
     setShowTpl(false);
     setNaming(false);
+  }
+
+  function shuffledDraft(): HabitCell[] {
+    const movable = draft
+      .map((_, i) => i)
+      .filter((i) => !isFreeCell(i));
+    const shuffled = movable.map((i) => draft[i]);
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const next = [...draft];
+    movable.forEach((index, i) => {
+      next[index] = shuffled[i];
+    });
+    return next;
   }
 
   function isFreeCell(i: number) {
@@ -124,14 +139,51 @@ export function EditCellsScreen({
       <ScreenHeader
         title={`${PERIOD_LABEL[period]}を編集`}
         onBack={onCancel}
-        right={
-          <button type="button" onClick={() => onSave(draft)} style={styles.headerAction}>
-            保存
-          </button>
-        }
       />
 
       <div style={{ flex: 1, overflowY: "auto", background: "white" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "12px 16px 0" }}>
+          <button
+            type="button"
+            onClick={() => onSave(draft)}
+            style={{
+              flex: "1 1 140px",
+              minHeight: 42,
+              padding: "9px 10px",
+              border: "none",
+              borderRadius: 10,
+              background: "linear-gradient(135deg, #6aaa8a, #4e8f70)",
+              color: "white",
+              fontWeight: 800,
+              fontSize: 12,
+              lineHeight: 1.3,
+              fontFamily: "inherit",
+              cursor: "pointer",
+            }}
+          >
+            そのまま保存
+          </button>
+          <button
+            type="button"
+            onClick={() => onSave(shuffledDraft())}
+            style={{
+              flex: "1 1 140px",
+              minHeight: 42,
+              padding: "9px 10px",
+              border: "1px solid #6aaa8a",
+              borderRadius: 10,
+              background: "#f7fbf8",
+              color: "#3c7259",
+              fontWeight: 800,
+              fontSize: 12,
+              lineHeight: 1.3,
+              fontFamily: "inherit",
+              cursor: "pointer",
+            }}
+          >
+            盤をシャッフルして保存
+          </button>
+        </div>
         <div style={{ padding: "12px 16px", borderBottom: "1px solid #eef5f1" }}>
           <button
             type="button"

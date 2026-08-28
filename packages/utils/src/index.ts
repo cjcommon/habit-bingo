@@ -68,6 +68,32 @@ export function completedLines(
   return findCompletedLines(size, stampedIndexSet(stamps));
 }
 
+export function bingoLineKey(line: number[]): string {
+  return line.join(",");
+}
+
+/** 前後のスタンプ状態を比較し、今回新たに完成したラインを返す */
+export function newlyCompletedLines(
+  prevStamps: Record<number, string>,
+  nextStamps: Record<number, string>,
+  size: BoardSize = BOARD_SIZE,
+): number[][] {
+  const prevKeys = new Set(completedLines(prevStamps, size).map(bingoLineKey));
+  return completedLines(nextStamps, size).filter((line) => !prevKeys.has(bingoLineKey(line)));
+}
+
+/** 盤サイズごとのビンゴライン総数（行+列+斜め2本） */
+export function maxBingoLines(size: BoardSize): number {
+  return getBingoLines(size).length;
+}
+
+export function isAllLinesComplete(
+  stamps: Record<number, string>,
+  size: BoardSize = BOARD_SIZE,
+): boolean {
+  return completedLines(stamps, size).length >= maxBingoLines(size);
+}
+
 export function reachLines(
   stamps: Record<number, string>,
   size: BoardSize = BOARD_SIZE,
@@ -167,34 +193,6 @@ export function calcStreak(
       continue;
     }
     if (dayHasActivity(dailyLog, cursor)) {
-      streak += 1;
-      cursor = addDays(cursor, -1);
-      continue;
-    }
-    break;
-  }
-  return streak;
-}
-
-export function calcHabitStreak(
-  dailyLog: Record<string, number[]>,
-  cellIndex: number,
-  restDays: string[] = [],
-): number {
-  const today = toDateKey();
-  let cursor = today;
-  const hasToday = (dailyLog[today] ?? []).includes(cellIndex);
-  if (!hasToday && !restDays.includes(today)) {
-    cursor = addDays(today, -1);
-  }
-
-  let streak = 0;
-  for (let i = 0; i < 400; i++) {
-    if (restDays.includes(cursor)) {
-      cursor = addDays(cursor, -1);
-      continue;
-    }
-    if ((dailyLog[cursor] ?? []).includes(cellIndex)) {
       streak += 1;
       cursor = addDays(cursor, -1);
       continue;

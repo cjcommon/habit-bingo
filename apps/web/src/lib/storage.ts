@@ -43,6 +43,23 @@ export type HabitCell = {
 export type HabitsByPeriod = Record<HabitPeriod, HabitCell[]>;
 export type StampsByPeriod = Record<HabitPeriod, CellStamps>;
 
+export type CalendarStamp = {
+  period: HabitPeriod;
+  index: number;
+  label: string;
+};
+
+export type GoalAchievement = {
+  targetLines: number;
+  difficulty: DifficultyId;
+  achievedAt: string;
+};
+
+export type PeriodGoalAchievements = Record<
+  HabitPeriod,
+  Record<string, GoalAchievement>
+>;
+
 export type BoardArchive = {
   id: string;
   period: HabitPeriod;
@@ -63,6 +80,9 @@ export type UndoSnapshot = {
   habitsByPeriod: HabitsByPeriod;
   stampsByPeriod: StampsByPeriod;
   dailyLog: Record<string, number[]>;
+  periodLog: Record<string, CalendarStamp[]>;
+  goalAchievements: Record<string, GoalAchievement>;
+  periodGoalAchievements: PeriodGoalAchievements;
 };
 
 export type AppPersist = {
@@ -70,6 +90,12 @@ export type AppPersist = {
   stampsByPeriod: StampsByPeriod;
   periodKeys: Record<HabitPeriod, string>;
   dailyLog: Record<string, number[]>;
+  /** 日付ごとの期間別達成マス */
+  periodLog?: Record<string, CalendarStamp[]>;
+  /** 日付ごとのデイリー目標達成記録 */
+  goalAchievements?: Record<string, GoalAchievement>;
+  /** 期間ごとの目標達成日 */
+  periodGoalAchievements?: PeriodGoalAchievements;
   settings: Settings;
   lastReminderSent: Partial<Record<HabitPeriod | ReminderSlotId, string>>;
   boardHistory?: BoardArchive[];
@@ -154,6 +180,8 @@ export function mergeSettings(raw?: Partial<Settings> | Settings): Settings {
   return {
     ...DEFAULT_SETTINGS,
     ...raw,
+    // すべての盤は期間の切り替わり時に自動リセットする
+    resetMode: "monthly",
     reminders: {
       ...DEFAULT_REMINDERS,
       ...raw?.reminders,
@@ -389,10 +417,8 @@ export function withFreeStamp(
   const fi = freeIndexFor(size);
   if (fi == null) return stamps;
   if (!enabled) {
-    if (!(fi in stamps)) return stamps;
-    const copy = { ...stamps };
-    delete copy[fi];
-    return copy;
+    // OFF時の中央マスは通常の習慣マスとして扱うため、既存スタンプを保持する。
+    return stamps;
   }
   if (stamps[fi]) return stamps;
   return { ...stamps, [fi]: dateKey };
@@ -442,6 +468,9 @@ export function loadState(): AppPersist | null {
       stampsByPeriod: parsed.stampsByPeriod,
       periodKeys: parsed.periodKeys ?? emptyPeriodKeys(),
       dailyLog: parsed.dailyLog ?? {},
+      periodLog: normalizePeriodLog(parsed.periodLog),
+      goalAchievements: normalizeGoalAchievements(parsed.goalAchievements),
+      periodGoalAchievements: normalizePeriodGoalAchievements(parsed.periodGoalAchievements),
       settings: mergeSettings(parsed.settings),
       lastReminderSent: parsed.lastReminderSent ?? {},
       boardHistory: normalizeBoardHistory(parsed.boardHistory),
@@ -487,6 +516,9 @@ export function createEmptyPersist(
     stampsByPeriod: { daily: {}, weekly: {}, monthly: {} },
     periodKeys: emptyPeriodKeys(),
     dailyLog: {},
+    periodLog: {},
+    goalAchievements: {},
+    periodGoalAchievements: normalizePeriodGoalAchievements(undefined),
     settings: {
       ...DEFAULT_SETTINGS,
       reminders: { ...DEFAULT_REMINDERS },
@@ -521,6 +553,9 @@ export function normalizePersist(raw: Partial<AppPersist>, habitsFallback: Habit
     },
     periodKeys: raw.periodKeys ?? emptyPeriodKeys(),
     dailyLog: raw.dailyLog ?? {},
+    periodLog: normalizePeriodLog(raw.periodLog),
+    goalAchievements: normalizeGoalAchievements(raw.goalAchievements),
+    periodGoalAchievements: normalizePeriodGoalAchievements(raw.periodGoalAchievements),
     settings,
     lastReminderSent: raw.lastReminderSent ?? {},
     boardHistory: normalizeBoardHistory(raw.boardHistory),
@@ -540,6 +575,74 @@ export function normalizeDailySkips(raw: unknown): Record<string, number[]> {
     out[day] = list.filter((n): n is number => typeof n === "number" && Number.isFinite(n));
   }
   return out;
+}
+
+export function normalizePeriodLog(raw: unknown): Record<string, CalendarStamp[]> {
+  if (!raw || typeof raw !== "object") return {};
+  const out: Record<string, CalendarStamp[]> = {};
+  for (const [day, entries] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Array.isArray(entries)) continue;
+    const normalized = entries.flatMap((entry) => {
+      if (!entry || typeof entry !== "object") return [];
+      const value = entry as Partial<CalendarStamp>;
+      if (
+        (value.period !== "daily" &&
+          value.period !== "weekly" &&
+          value.period !== "monthly") ||
+        typeof value.index !== "number" ||
+        !Number.isFinite(value.index)
+      ) {
+        return [];
+      }
+      return [
+        {
+          period: value.period,
+          index: value.index,
+          label: typeof value.label === "string" ? value.label : "",
+        },
+      ];
+    });
+    if (normalized.length > 0) out[day] = normalized;
+  }
+  return out;
+}
+
+export function normalizeGoalAchievements(raw: unknown): Record<string, GoalAchievement> {
+  if (!raw || typeof raw !== "object") return {};
+  const out: Record<string, GoalAchievement> = {};
+  for (const [day, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!value || typeof value !== "object") continue;
+    const item = value as Partial<GoalAchievement>;
+    if (
+      typeof item.targetLines !== "number" ||
+      !Number.isFinite(item.targetLines) ||
+      item.targetLines <= 0 ||
+      !isDifficulty(item.difficulty) ||
+      typeof item.achievedAt !== "string"
+    ) {
+      continue;
+    }
+    out[day] = {
+      targetLines: item.targetLines,
+      difficulty: item.difficulty,
+      achievedAt: item.achievedAt,
+    };
+  }
+  return out;
+}
+
+export function normalizePeriodGoalAchievements(
+  raw: unknown,
+): PeriodGoalAchievements {
+  const value: Partial<Record<HabitPeriod, unknown>> =
+    raw && typeof raw === "object"
+      ? (raw as Record<HabitPeriod, unknown>)
+      : {};
+  return {
+    daily: normalizeGoalAchievements(value.daily),
+    weekly: normalizeGoalAchievements(value.weekly),
+    monthly: normalizeGoalAchievements(value.monthly),
+  };
 }
 
 export function normalizeAchievements(raw: unknown): AchievementMap {

@@ -19,7 +19,7 @@ function validateUpsertBoardRequest(body: unknown): body is UpsertBoardRequest {
   return (
     typeof value.month === "string" &&
     MONTH_RE.test(value.month) &&
-    (value.size === 3 || value.size === 4) &&
+    (value.size === 3 || value.size === 5) &&
     Array.isArray(value.cellIds) &&
     value.cellIds.length === value.size * value.size &&
     value.cellIds.every((id) => typeof id === "string" && id.length > 0)

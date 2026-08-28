@@ -89,6 +89,13 @@ export default function App() {
           setStampsByPeriod={app.setStampsByPeriod}
           dailyLog={app.dailyLog}
           setDailyLog={app.setDailyLog}
+          periodLog={app.periodLog}
+          setPeriodLog={app.setPeriodLog}
+          goalAchievements={app.goalAchievements}
+          goalBanner={app.goalBanner}
+          periodGoalAchievements={app.periodGoalAchievements}
+          setPeriodGoalAchievements={app.setPeriodGoalAchievements}
+          difficulty={app.settings.difficulty}
           period={app.period}
           setPeriod={app.setPeriod}
           onGear={() => app.setScreen("settings")}
@@ -138,13 +145,6 @@ export default function App() {
           onBingoLines={app.recordBingoLines}
           dailyEffectiveDone={app.dailyEffectiveDone}
           totalCells={cellCount(app.settings.size)}
-          onShareBoard={() => void shareCurrentBoard()}
-          onShareBingo={() =>
-            void shareCurrentBoard({
-              title: "ビンゴ！",
-              highlightLine: app.celeb?.line,
-            })
-          }
         />
       )}
       {app.screen === "settings" && (
@@ -162,6 +162,7 @@ export default function App() {
           onLogout={() => void app.sync.logout()}
           onHistory={() => app.setScreen("history")}
           onWeekly={() => app.setScreen("weekly")}
+          onShareBoard={() => void shareCurrentBoard()}
           online={app.online}
           canInstallPwa={pwa.canInstall}
           pwaInstalled={pwa.installed}
@@ -176,7 +177,6 @@ export default function App() {
           }}
           onExport={app.exportData}
           onImportFile={(file) => void app.importFromFile(file)}
-          onManualReset={app.manualReset}
           profiles={app.profiles}
           activeProfileId={app.activeProfileId}
           onSwitchProfile={app.switchProfile}
@@ -215,9 +215,6 @@ export default function App() {
       {app.screen === "stats" && (
         <StatsScreen
           dayStats={app.dayStats}
-          dailyLog={app.dailyLog}
-          habits={app.habitsByPeriod.daily}
-          restDays={app.settings.restDays}
           streak={app.streak}
           boardSize={app.settings.size}
           achievements={app.achievements}
@@ -244,8 +241,10 @@ export default function App() {
           dayKey={app.selectedDay}
           habits={app.habitsByPeriod.daily}
           indices={app.dailyLog[app.selectedDay] ?? []}
+          periodStamps={app.periodLog[app.selectedDay]}
+          goalAchievement={app.goalAchievements[app.selectedDay]}
+          periodGoalAchievements={app.periodGoalAchievements}
           restDays={app.settings.restDays}
-          dailyLog={app.dailyLog}
           onToggleRest={() => app.toggleRestDay(app.selectedDay!)}
           onRemove={(idx) => app.removeDayStamp(app.selectedDay!, idx)}
           onClose={() => app.setSelectedDay(null)}

@@ -1,7 +1,9 @@
 import { useState } from "react";
+import type { HabitPeriod } from "@habit-bingo/types";
 import { BOARD_SIZE, cellCount, freeIndexFor, PERIOD_LABEL } from "@habit-bingo/types";
 import type { BoardArchive } from "../lib/storage";
 import { BingoCell } from "../components/BingoCell";
+import { PeriodTabs } from "../components/PeriodTabs";
 import { ScreenHeader } from "../components/ScreenHeader";
 
 export function HistoryScreen({
@@ -15,10 +17,19 @@ export function HistoryScreen({
   onBack: () => void;
   onRestore?: (item: BoardArchive) => void;
 }) {
+  const [activePeriod, setActivePeriod] = useState<HabitPeriod>(
+    history[0]?.period ?? "daily",
+  );
   const [openId, setOpenId] = useState<string | null>(history[0]?.id ?? null);
-  const selected = history.find((h) => h.id === openId) ?? null;
+  const periodHistory = history.filter((item) => item.period === activePeriod);
+  const selected = periodHistory.find((h) => h.id === openId) ?? null;
   const selectedSize = selected?.size ?? BOARD_SIZE;
   const selectedFree = freeIndexFor(selectedSize);
+
+  function selectPeriod(period: HabitPeriod) {
+    setActivePeriod(period);
+    setOpenId(history.find((item) => item.period === period)?.id ?? null);
+  }
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -30,8 +41,14 @@ export function HistoryScreen({
           </div>
         ) : (
           <>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 16 }}>
-              {history.map((item) => {
+            <PeriodTabs active={activePeriod} onChange={selectPeriod} />
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "12px 0 16px" }}>
+              {periodHistory.length === 0 && (
+                <div style={{ fontSize: 13, color: "#a8bfb4", textAlign: "center", padding: "20px 0 8px" }}>
+                  この期間の履歴はありません
+                </div>
+              )}
+              {periodHistory.map((item) => {
                 const size = item.size ?? BOARD_SIZE;
                 return (
                   <button

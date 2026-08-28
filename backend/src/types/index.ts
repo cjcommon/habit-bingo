@@ -1,5 +1,5 @@
-export type BoardSize = 3 | 4;
-export type ResetMode = "monthly" | "manual";
+export type BoardSize = 3 | 5;
+export type ResetMode = "monthly";
 
 export interface HabitInput {
   label: string;

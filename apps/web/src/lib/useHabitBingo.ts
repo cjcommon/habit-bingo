@@ -10,6 +10,7 @@ import type {
 } from "@habit-bingo/types";
 import {
   cellCount,
+  DIFFICULTY_LABEL,
   freeIndexFor,
   MAX_BOARD_HISTORY,
   MAX_PROFILES,
@@ -39,6 +40,7 @@ import { visibleStamps } from "./bingo";
 import {
   nextStampPress,
   patchDailyLog,
+  patchPeriodLog,
   setCellTimes,
   setStampAt,
   todayKey,
@@ -77,9 +79,12 @@ import {
   loadRoot,
   mergeSettings,
   newProfileId,
+  normalizeGoalAchievements,
   normalizeAchievements,
   normalizeDailySkips,
   normalizeHabits,
+  normalizePeriodGoalAchievements,
+  normalizePeriodLog,
   normalizeUserTemplates,
   padCells,
   resizeHabitsByPeriod,
@@ -89,8 +94,11 @@ import {
   withFreeStamp,
   type AppPersist,
   type BoardArchive,
+  type CalendarStamp,
+  type GoalAchievement,
   type HabitCell,
   type HabitsByPeriod,
+  type PeriodGoalAchievements,
   type ProfileRecord,
   type RootStore,
   type StampsByPeriod,
@@ -127,11 +135,10 @@ export function useHabitBingo() {
   const [stampsByPeriod, setStampsByPeriod] = useState<StampsByPeriod>(() => {
     const base = initialData.stampsByPeriod ?? EMPTY_STAMPS;
     const free = initialData.settings.freeSpace ?? true;
-    const weekStart = initialData.settings.weekStart ?? 0;
     const size = initialData.settings.size ?? 3;
     const next = { ...base };
     for (const p of PERIODS) {
-      next[p] = withFreeStamp(base[p] ?? {}, free, periodKey(p, new Date(), weekStart), size);
+      next[p] = withFreeStamp(base[p] ?? {}, free, todayKey(), size);
     }
     return next;
   });
@@ -139,6 +146,16 @@ export function useHabitBingo() {
     initialData.periodKeys ?? emptyPeriodKeys(),
   );
   const [dailyLog, setDailyLog] = useState<Record<string, number[]>>(initialData.dailyLog ?? {});
+  const [periodLog, setPeriodLog] = useState<Record<string, CalendarStamp[]>>(
+    () => normalizePeriodLog(initialData.periodLog),
+  );
+  const [goalAchievements, setGoalAchievements] = useState<Record<string, GoalAchievement>>(
+    () => normalizeGoalAchievements(initialData.goalAchievements),
+  );
+  const [periodGoalAchievements, setPeriodGoalAchievements] =
+    useState<PeriodGoalAchievements>(() =>
+      normalizePeriodGoalAchievements(initialData.periodGoalAchievements),
+    );
   const [settings, setSettings] = useState<Settings>(initialData.settings ?? DEFAULT_SETTINGS);
   const [lastReminderSent, setLastReminderSent] = useState<
     Partial<Record<HabitPeriod | ReminderSlotId, string>>
@@ -156,7 +173,13 @@ export function useHabitBingo() {
   );
   const [newAchievement, setNewAchievement] = useState<AchievementId | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [celeb, setCeleb] = useState<{ line: number[]; count: number } | null>(null);
+  const [goalBanner, setGoalBanner] = useState<string | null>(null);
+  const [celeb, setCeleb] = useState<{
+    line: number[];
+    count: number;
+    perfect?: boolean;
+    allLines?: number[][];
+  } | null>(null);
   const [resetPeriod, setResetPeriod] = useState<HabitPeriod | null>(null);
   const [reminderBanner, setReminderBanner] = useState<string | null>(null);
   const [undoStack, setUndoStack] = useState<UndoSnapshot[]>([]);
@@ -167,15 +190,38 @@ export function useHabitBingo() {
   const habitsRef = useRef(habitsByPeriod);
   const stampsRef = useRef(stampsByPeriod);
   const logRef = useRef(dailyLog);
+  const periodLogRef = useRef(periodLog);
+  const goalAchievementsRef = useRef(goalAchievements);
+  const periodGoalAchievementsRef = useRef(periodGoalAchievements);
   habitsRef.current = habitsByPeriod;
   stampsRef.current = stampsByPeriod;
   logRef.current = dailyLog;
+  periodLogRef.current = periodLog;
+  goalAchievementsRef.current = goalAchievements;
+  periodGoalAchievementsRef.current = periodGoalAchievements;
 
   const pushUndo = useCallback(() => {
     const snap: UndoSnapshot = {
       habitsByPeriod: deepCloneHabits(habitsRef.current),
       stampsByPeriod: deepCloneStamps(stampsRef.current),
       dailyLog: { ...logRef.current },
+      periodLog: Object.fromEntries(
+        Object.entries(periodLogRef.current).map(([day, stamps]) => [
+          day,
+          stamps.map((stamp) => ({ ...stamp })),
+        ]),
+      ),
+      goalAchievements: Object.fromEntries(
+        Object.entries(goalAchievementsRef.current).map(([day, achievement]) => [
+          day,
+          { ...achievement },
+        ]),
+      ),
+      periodGoalAchievements: {
+        daily: { ...periodGoalAchievementsRef.current.daily },
+        weekly: { ...periodGoalAchievementsRef.current.weekly },
+        monthly: { ...periodGoalAchievementsRef.current.monthly },
+      },
     };
     setUndoStack((prev) => [...prev, snap].slice(-MAX_UNDO));
   }, []);
@@ -188,6 +234,9 @@ export function useHabitBingo() {
       setHabitsByPeriod(snap.habitsByPeriod);
       setStampsByPeriod(snap.stampsByPeriod);
       setDailyLog(snap.dailyLog);
+      setPeriodLog(snap.periodLog);
+      setGoalAchievements(snap.goalAchievements);
+      setPeriodGoalAchievements(snap.periodGoalAchievements);
       return next;
     });
   }, []);
@@ -198,6 +247,9 @@ export function useHabitBingo() {
       stampsByPeriod,
       periodKeys,
       dailyLog,
+      periodLog,
+      goalAchievements,
+      periodGoalAchievements,
       settings,
       lastReminderSent,
       boardHistory,
@@ -212,6 +264,9 @@ export function useHabitBingo() {
       stampsByPeriod,
       periodKeys,
       dailyLog,
+      periodLog,
+      goalAchievements,
+      periodGoalAchievements,
       settings,
       lastReminderSent,
       boardHistory,
@@ -240,6 +295,11 @@ export function useHabitBingo() {
     setStampsByPeriod(next.stampsByPeriod);
     setPeriodKeys(next.periodKeys);
     setDailyLog(next.dailyLog);
+    setPeriodLog(normalizePeriodLog(next.periodLog));
+    setGoalAchievements(normalizeGoalAchievements(next.goalAchievements));
+    setPeriodGoalAchievements(
+      normalizePeriodGoalAchievements(next.periodGoalAchievements),
+    );
     setSettings(mergeSettings(next.settings));
     setLastReminderSent(next.lastReminderSent ?? {});
     setBoardHistory(next.boardHistory ?? []);
@@ -292,7 +352,6 @@ export function useHabitBingo() {
         const prevKey = periodKeys[p];
         if (!prevKey) continue;
         if (prevKey === nowKeys[p]) continue;
-        if (p === "monthly" && settings.resetMode === "manual") continue;
         archives.push({
           id: `${p}-${prevKey}-${Date.now()}`,
           period: p,
@@ -305,7 +364,7 @@ export function useHabitBingo() {
         {
           const fi = freeIndexFor(settings.size);
           next[p] =
-            settings.freeSpace && fi != null ? { [fi]: nowKeys[p] } : {};
+            settings.freeSpace && fi != null ? { [fi]: todayKey() } : {};
         }
         resets.push(p);
       }
@@ -337,12 +396,14 @@ export function useHabitBingo() {
     setStampsByPeriod((prev) => {
       const next = { ...prev };
       for (const p of PERIODS) {
-        next[p] = withFreeStamp(
-          prev[p],
-          settings.freeSpace,
-          periodKey(p, new Date(), settings.weekStart),
-          settings.size,
-        );
+        if (!settings.freeSpace) {
+          const fi = freeIndexFor(settings.size);
+          const stamps = { ...prev[p] };
+          if (fi != null) delete stamps[fi];
+          next[p] = stamps;
+        } else {
+          next[p] = withFreeStamp(prev[p], true, todayKey(), settings.size);
+        }
       }
       return next;
     });
@@ -426,6 +487,41 @@ export function useHabitBingo() {
   const targetMet =
     settings.targetLines <= 0 ? null : dailyLines >= settings.targetLines;
 
+  useEffect(() => {
+    if (!targetMet || settings.targetLines <= 0) return;
+    const day = todayKey();
+    const existing = goalAchievements[day];
+    if (existing && existing.targetLines >= settings.targetLines) return;
+    setGoalAchievements((prev) => ({
+      ...prev,
+      [day]: {
+        targetLines: settings.targetLines,
+        difficulty: settings.difficulty,
+        achievedAt: prev[day]?.achievedAt ?? new Date().toISOString(),
+      },
+    }));
+    setPeriodGoalAchievements((prev) => ({
+      ...prev,
+      daily: {
+        ...prev.daily,
+        [day]: {
+          targetLines: settings.targetLines,
+          difficulty: settings.difficulty,
+          achievedAt: prev.daily[day]?.achievedAt ?? new Date().toISOString(),
+        },
+      },
+    }));
+    setGoalBanner(
+      `目標達成！${DIFFICULTY_LABEL[settings.difficulty]}（${settings.targetLines}ライン）`,
+    );
+  }, [targetMet, settings.targetLines, settings.difficulty, goalAchievements]);
+
+  useEffect(() => {
+    if (!goalBanner) return;
+    const timer = window.setTimeout(() => setGoalBanner(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [goalBanner]);
+
   function remainingFor(p: HabitPeriod): number {
     const shown = visibleStamps(
       stampsByPeriod[p],
@@ -444,13 +540,13 @@ export function useHabitBingo() {
   }
 
   function toggleDailyCell(i: number) {
-    if (freeIdx != null && settings.freeSpace && i === freeIdx) return;
+    const dayKey = todayKey();
     const cell = habitsByPeriod.daily[i];
     if (!cell || cell.frozen) return;
     if (todaySkipSet.has(i)) return;
     pushUndo();
     const { nextOn, nextTimes } = nextStampPress(cell, i in stampsByPeriod.daily);
-    const nextStamps = setStampAt(stampsByPeriod, "daily", i, nextOn, todayKey());
+    const nextStamps = setStampAt(stampsByPeriod, "daily", i, nextOn, dayKey);
     const shown = visibleStamps(
       nextStamps.daily,
       settings.freeSpace,
@@ -463,6 +559,32 @@ export function useHabitBingo() {
 
     setHabitsByPeriod((prev) => setCellTimes(prev, "daily", i, nextTimes));
     setStampsByPeriod(() => nextStamps);
+    if (
+      nextOn &&
+      settings.targetLines > 0 &&
+      prevLines < settings.targetLines &&
+      lines >= settings.targetLines
+    ) {
+      setPeriodGoalAchievements((prev) => ({
+        ...prev,
+        daily: {
+          ...prev.daily,
+          [dayKey]: {
+            targetLines: settings.targetLines,
+            difficulty: settings.difficulty,
+            achievedAt: new Date().toISOString(),
+          },
+        },
+      }));
+    }
+    setPeriodLog((prev) =>
+      patchPeriodLog(
+        prev,
+        dayKey,
+        { period: "daily", index: i, label: cell.label },
+        nextOn,
+      ),
+    );
 
     if (nextOn) {
       if (lines > prevLines) {
@@ -473,7 +595,7 @@ export function useHabitBingo() {
       }
     }
     setDailyLog((prev) =>
-      patchDailyLog(prev, todayKey(), i, nextOn, false, boardSize),
+      patchDailyLog(prev, dayKey, i, nextOn, false, boardSize),
     );
   }
 
@@ -491,16 +613,18 @@ export function useHabitBingo() {
       setReminderBanner(reminderBody(p, remaining));
       setLastReminderSent((prev) => ({ ...prev, [p]: sentKey }));
     }
-    for (const slotId of REMINDER_SLOTS) {
-      const slot = settings.dailySlots[slotId];
-      if (!isSlotDue(slot)) continue;
-      const sentKey = `${slotId}:${today}`;
-      if (lastReminderSent[slotId] === sentKey) continue;
-      const remaining = remainingFor("daily");
-      if (remaining <= 0) continue;
-      sendSlotNotification(slotId, remaining);
-      setReminderBanner(slotReminderBody(slotId, remaining));
-      setLastReminderSent((prev) => ({ ...prev, [slotId]: sentKey }));
+    if (settings.reminders.daily.enabled) {
+      for (const slotId of REMINDER_SLOTS) {
+        const slot = settings.dailySlots[slotId];
+        if (!isSlotDue(slot)) continue;
+        const sentKey = `${slotId}:${today}`;
+        if (lastReminderSent[slotId] === sentKey) continue;
+        const remaining = remainingFor("daily");
+        if (remaining <= 0) continue;
+        sendSlotNotification(slotId, remaining);
+        setReminderBanner(slotReminderBody(slotId, remaining));
+        setLastReminderSent((prev) => ({ ...prev, [slotId]: sentKey }));
+      }
     }
   }
 
@@ -513,10 +637,12 @@ export function useHabitBingo() {
       if (ms == null) continue;
       timers.push(window.setTimeout(fireReminders, Math.min(ms + 250, 86_400_000)));
     }
-    for (const slotId of REMINDER_SLOTS) {
-      const ms = msUntilSlot(settings.dailySlots[slotId]);
-      if (ms == null) continue;
-      timers.push(window.setTimeout(fireReminders, Math.min(ms + 250, 86_400_000)));
+    if (settings.reminders.daily.enabled) {
+      for (const slotId of REMINDER_SLOTS) {
+        const ms = msUntilSlot(settings.dailySlots[slotId]);
+        if (ms == null) continue;
+        timers.push(window.setTimeout(fireReminders, Math.min(ms + 250, 86_400_000)));
+      }
     }
     const onVis = () => {
       if (document.visibilityState === "visible") fireReminders();
@@ -537,6 +663,9 @@ export function useHabitBingo() {
       else next[day] = list;
       return next;
     });
+    setPeriodLog((prev) =>
+      patchPeriodLog(prev, day, { period: "daily", index: idx, label: "" }, false),
+    );
     if (day === todayKey()) {
       setStampsByPeriod((prev) => {
         const daily = { ...prev.daily };
@@ -570,7 +699,7 @@ export function useHabitBingo() {
     const fi = freeIndexFor(settings.size);
     setStampsByPeriod((prev) => ({
       ...prev,
-      [p]: settings.freeSpace && fi != null ? { [fi]: nowKey } : {},
+      [p]: settings.freeSpace && fi != null ? { [fi]: todayKey() } : {},
     }));
     setHabitsByPeriod((prev) => ({
       ...prev,
@@ -757,14 +886,48 @@ export function useHabitBingo() {
       else next[today] = list;
       return next;
     });
+    setPeriodLog((prev) =>
+      patchPeriodLog(prev, today, { period: "daily", index, label: "" }, false),
+    );
   }
 
   function setDifficulty(id: DifficultyId) {
+    let next: Settings;
     if (id === "custom") {
-      setSettings((prev) => ({ ...prev, difficulty: "custom" }));
-      return;
+      next = { ...settings, difficulty: "custom" };
+    } else {
+      next = applyDifficultyPreset(settings, id);
     }
-    setSettings((prev) => applyDifficultyPreset(prev, id));
+    setSettings(next);
+    if (
+      id !== settings.difficulty &&
+      next.targetLines > 0 &&
+      dailyLines >= next.targetLines
+    ) {
+      const day = todayKey();
+      setGoalAchievements((prev) => ({
+        ...prev,
+        [day]: {
+          targetLines: next.targetLines,
+          difficulty: next.difficulty,
+          achievedAt: prev[day]?.achievedAt ?? new Date().toISOString(),
+        },
+      }));
+      setPeriodGoalAchievements((prev) => ({
+        ...prev,
+        daily: {
+          ...prev.daily,
+          [day]: {
+            targetLines: next.targetLines,
+            difficulty: next.difficulty,
+            achievedAt: prev.daily[day]?.achievedAt ?? new Date().toISOString(),
+          },
+        },
+      }));
+      setGoalBanner(
+        `難易度変更後の目標（${next.targetLines}ライン）を達成しています`,
+      );
+    }
   }
 
   function patchSettings(next: Settings) {
@@ -803,6 +966,7 @@ export function useHabitBingo() {
       size: opts.size,
       onboardingDone: true,
     }));
+    setScreen("home");
   }
 
     function setBoardSize(next: BoardSize) {
@@ -937,6 +1101,12 @@ export function useHabitBingo() {
     setStampsByPeriod,
     dailyLog,
     setDailyLog,
+    periodLog,
+    setPeriodLog,
+    goalAchievements,
+    goalBanner,
+    periodGoalAchievements,
+    setPeriodGoalAchievements,
     settings,
     setSettings: patchSettings,
     setDifficulty,

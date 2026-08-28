@@ -35,9 +35,9 @@ export function SettingsScreen({
   onLogout,
   onHistory,
   onWeekly,
+  onShareBoard,
   onExport,
   onImportFile,
-  onManualReset,
   online,
   canInstallPwa,
   onInstallPwa,
@@ -65,9 +65,9 @@ export function SettingsScreen({
   onLogout: () => void;
   onHistory: () => void;
   onWeekly: () => void;
+  onShareBoard: () => void;
   onExport: () => void;
   onImportFile: (file: File) => void;
-  onManualReset: (period: HabitPeriod) => void;
   online: boolean;
   canInstallPwa?: boolean;
   onInstallPwa?: () => void;
@@ -82,7 +82,6 @@ export function SettingsScreen({
   onWipeAll: () => void;
   onDeleteAccount: () => void;
 }) {
-  const monthlyReset = settings.resetMode === "monthly";
   const importRef = useRef<HTMLInputElement>(null);
 
   async function toggleReminder(period: HabitPeriod, enabled: boolean) {
@@ -154,9 +153,9 @@ export function SettingsScreen({
   }
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>
       <ScreenHeader title="設定" onBack={onBack} />
-      <div style={{ flex: 1, overflowY: "auto" }}>
+      <div style={{ flex: 1, overflowY: "auto", minHeight: 0, paddingBottom: 8 }}>
         <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
           端末同期
         </div>
@@ -309,7 +308,7 @@ export function SettingsScreen({
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>盤サイズ</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
-              3×3 / 4×4 / 5×5 を切り替え
+              3×3 / 5×5 を切り替え
             </div>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
@@ -389,23 +388,6 @@ export function SettingsScreen({
               カスタム中
             </span>
           )}
-        </div>
-        <div style={rowStyle(true)}>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>月初リセット</div>
-            <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
-              マンスリー盤を毎月リセット
-            </div>
-          </div>
-          <Toggle
-            on={monthlyReset}
-            onToggle={() =>
-              onChange({
-                ...settings,
-                resetMode: monthlyReset ? "manual" : "monthly",
-              })
-            }
-          />
         </div>
         <div style={rowStyle(true)}>
           <div style={{ flex: 1 }}>
@@ -569,10 +551,16 @@ export function SettingsScreen({
         </div>
         <div style={{ background: "white" }}>
           <button type="button" onClick={onHistory} style={otherBtnStyle()}>
-            {otherLabel("過去の盤を見る", "リセット前に保存した盤を確認・復元します")}
+            {otherLabel("過去の盤を見る", "保存した盤を確認・復元します")}
           </button>
           <button type="button" onClick={onWeekly} style={otherBtnStyle()}>
             {otherLabel("週次レビュー", "直近7日の達成状況をまとめて振り返ります")}
+          </button>
+          <button type="button" onClick={onShareBoard} style={otherBtnStyle()}>
+            {otherLabel(
+              "盤を画像で共有",
+              "ホームで選んでいる期間（デイリー等）のビンゴ盤を画像として共有します",
+            )}
           </button>
           <button
             type="button"
@@ -618,33 +606,6 @@ export function SettingsScreen({
               e.target.value = "";
             }}
           />
-          <button
-            type="button"
-            onClick={() => onManualReset("daily")}
-            style={otherBtnStyle()}
-          >
-            {otherLabel("デイリー盤を手動リセット", "今日のスタンプを消し、現在の盤を履歴に残します")}
-          </button>
-          <button
-            type="button"
-            onClick={() => onManualReset("weekly")}
-            style={otherBtnStyle()}
-          >
-            {otherLabel(
-              "ウィークリー盤を手動リセット",
-              "今週のスタンプを消し、現在の盤を履歴に残します",
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => onManualReset("monthly")}
-            style={otherBtnStyle(true)}
-          >
-            {otherLabel(
-              "マンスリー盤を手動リセット",
-              "今月のスタンプを消し、現在の盤を履歴に残します",
-            )}
-          </button>
         </div>
         <div style={{ padding: "8px 20px 0", fontSize: 11, color: "#a8bfb4", lineHeight: 1.5 }}>
           今日の盤はホーム画面に追加してウィジェット代わりに使えます。OS標準ウィジェットはアプリ化後に対応予定です。
@@ -654,6 +615,96 @@ export function SettingsScreen({
           リマインダー
         </div>
         <div style={{ background: "white" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              padding: "14px 20px",
+              gap: 12,
+              borderBottom: "1px solid #f2f8f4",
+            }}
+          >
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>
+                デイリー
+              </div>
+              <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1, lineHeight: 1.4 }}>
+                ONにすると、朝・昼・夜の時間帯設定を表示します
+              </div>
+            </div>
+            <Toggle
+              on={settings.reminders.daily.enabled}
+              onToggle={() =>
+                toggleReminder("daily", !settings.reminders.daily.enabled)
+              }
+            />
+          </div>
+          {settings.reminders.daily.enabled && (
+            <>
+              <div
+                style={{
+                  padding: "10px 20px 4px",
+                  fontSize: 11,
+                  fontWeight: 800,
+                  color: "#a8bfb4",
+                }}
+              >
+                時間帯
+              </div>
+              {REMINDER_SLOTS.map((slot, i) => {
+                const pref = settings.dailySlots[slot];
+                return (
+                  <div
+                    key={slot}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      padding: "10px 20px",
+                      gap: 12,
+                      borderBottom:
+                        i < REMINDER_SLOTS.length - 1
+                          ? "1px solid #f2f8f4"
+                          : "none",
+                    }}
+                  >
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>
+                        {REMINDER_SLOT_LABEL[slot]}
+                      </div>
+                    </div>
+                    {pref.enabled && (
+                      <input
+                        type="time"
+                        value={pref.time}
+                        onChange={(e) =>
+                          onChange({
+                            ...settings,
+                            dailySlots: {
+                              ...settings.dailySlots,
+                              [slot]: { ...pref, time: e.target.value || pref.time },
+                            },
+                          })
+                        }
+                        style={{
+                          border: "1px solid #c5ddd0",
+                          borderRadius: 8,
+                          padding: "6px 8px",
+                          fontFamily: "inherit",
+                          fontSize: 13,
+                          fontWeight: 700,
+                          color: "#3c7259",
+                        }}
+                      />
+                    )}
+                    <Toggle
+                      on={pref.enabled}
+                      onToggle={() => toggleSlot(slot, !pref.enabled)}
+                    />
+                  </div>
+                );
+              })}
+            </>
+          )}
           {WEEKLY_MONTHLY.map((period) => {
             const pref = settings.reminders[period];
             return (
@@ -701,60 +752,6 @@ export function SettingsScreen({
                   />
                 )}
                 <Toggle on={pref.enabled} onToggle={() => toggleReminder(period, !pref.enabled)} />
-              </div>
-            );
-          })}
-        </div>
-        <div style={{ padding: "14px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
-          時間帯リマインダー（デイリー）
-        </div>
-        <div style={{ padding: "0 20px 8px", fontSize: 11, color: "#a8bfb4", lineHeight: 1.5 }}>
-          デイリーの単一リマインダーの代わりに、朝・昼・夜の時間帯で通知します。
-        </div>
-        <div style={{ background: "white" }}>
-          {REMINDER_SLOTS.map((slot, i) => {
-            const pref = settings.dailySlots[slot];
-            return (
-              <div
-                key={slot}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  padding: "14px 20px",
-                  gap: 12,
-                  borderBottom: i < REMINDER_SLOTS.length - 1 ? "1px solid #f2f8f4" : "none",
-                }}
-              >
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>
-                    {REMINDER_SLOT_LABEL[slot]}
-                  </div>
-                </div>
-                {pref.enabled && (
-                  <input
-                    type="time"
-                    value={pref.time}
-                    onChange={(e) =>
-                      onChange({
-                        ...settings,
-                        dailySlots: {
-                          ...settings.dailySlots,
-                          [slot]: { ...pref, time: e.target.value || pref.time },
-                        },
-                      })
-                    }
-                    style={{
-                      border: "1px solid #c5ddd0",
-                      borderRadius: 8,
-                      padding: "6px 8px",
-                      fontFamily: "inherit",
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: "#3c7259",
-                    }}
-                  />
-                )}
-                <Toggle on={pref.enabled} onToggle={() => toggleSlot(slot, !pref.enabled)} />
               </div>
             );
           })}

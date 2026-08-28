@@ -15,7 +15,6 @@ export function BingoPanel({
   onToggleStamp,
   onEdit,
   onHistory,
-  onShare,
   animatingCell,
   freeSpace,
   weekStart = 0,
@@ -31,7 +30,6 @@ export function BingoPanel({
   onToggleStamp: (i: number) => void;
   onEdit: () => void;
   onHistory: () => void;
-  onShare?: () => void;
   animatingCell: number | null;
   freeSpace: boolean;
   weekStart?: WeekStart;
@@ -40,6 +38,7 @@ export function BingoPanel({
   onToggleSkip?: (i: number) => void;
   showSkip?: boolean;
 }) {
+  const dense = boardSize >= 5;
   const total = cellCount(boardSize);
   const freeIdx = freeIndexFor(boardSize);
   const skipSet = useMemo(() => new Set(skippedIndices), [skippedIndices]);
@@ -52,6 +51,7 @@ export function BingoPanel({
     rLines.forEach((l) => l.forEach((i) => s.add(i)));
     return s;
   }, [rLines]);
+  const gridGap = dense ? 3 : boardSize >= 5 ? 4 : 6;
 
   return (
     <div
@@ -60,57 +60,83 @@ export function BingoPanel({
         minHeight: 0,
         display: "flex",
         flexDirection: "column",
-        padding: "8px 12px 12px",
+        padding: dense ? "4px 4px 6px" : "8px 12px 12px",
         background: "rgba(255,255,255,0.72)",
-        borderTop: "1px solid #c5ddd0",
+        borderBottom: "1px solid #c5ddd0",
       }}
     >
-      <PeriodTabs active={period} onChange={onPeriodChange} />
+      <PeriodTabs active={period} onChange={onPeriodChange} compact={dense} />
 
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "baseline",
           justifyContent: "space-between",
-          marginTop: 8,
-          marginBottom: 6,
+          gap: "2px 6px",
+          marginTop: dense ? 4 : 8,
+          marginBottom: dense ? 4 : 6,
           flexShrink: 0,
         }}
       >
-        <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-          <span style={{ fontSize: 18, fontWeight: 800, color: "#e8714a", lineHeight: 1 }}>
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "baseline",
+            gap: "2px 5px",
+            minWidth: 0,
+            flex: "1 1 120px",
+          }}
+        >
+          <span
+            style={{
+              fontSize: dense ? 16 : 18,
+              fontWeight: 800,
+              color: "#e8714a",
+              lineHeight: 1,
+            }}
+          >
             {done}
           </span>
-          <span style={{ fontSize: 11, color: "#b0c8bb", fontWeight: 600 }}>
-            / {total} マス（{boardSize}×{boardSize}）
+          <span style={{ fontSize: dense ? 10 : 11, color: "#b0c8bb", fontWeight: 600 }}>
+            {dense ? `/ ${total}（${boardSize}×${boardSize}）` : `/ ${total} マス（${boardSize}×${boardSize}）`}
           </span>
           <span
             style={{
-              marginLeft: 6,
-              fontSize: 10,
+              fontSize: dense ? 9 : 10,
               fontWeight: 700,
               color: "#6aaa8a",
               background: "#edf9f2",
-              padding: "2px 7px",
+              padding: dense ? "1px 5px" : "2px 7px",
               borderRadius: 99,
+              flexShrink: 0,
             }}
           >
             {PERIOD_LABEL[period]}
           </span>
         </div>
         {compLines.length > 0 && (
-          <span style={{ fontSize: 10, fontWeight: 700, color: "#4e8f70" }}>
+          <span style={{ fontSize: dense ? 9 : 10, fontWeight: 700, color: "#4e8f70", flexShrink: 0 }}>
             {compLines.length}ライン
           </span>
         )}
         {rLines.length > 0 && compLines.length === 0 && (
-          <span style={{ fontSize: 10, fontWeight: 700, color: "#6aaa8a" }}>
+          <span style={{ fontSize: dense ? 9 : 10, fontWeight: 700, color: "#6aaa8a", flexShrink: 0 }}>
             リーチ×{rLines.length}
           </span>
         )}
       </div>
 
-      <div style={{ height: 4, background: "#e8f5ed", borderRadius: 99, overflow: "hidden", flexShrink: 0 }}>
+      <div
+        style={{
+          height: dense ? 3 : 4,
+          background: "#e8f5ed",
+          borderRadius: 99,
+          overflow: "hidden",
+          flexShrink: 0,
+        }}
+      >
         <div
           style={{
             height: "100%",
@@ -126,11 +152,11 @@ export function BingoPanel({
         style={{
           flex: 1,
           minHeight: 0,
-          marginTop: 8,
+          marginTop: dense ? 4 : 8,
           display: "grid",
           gridTemplateColumns: `repeat(${boardSize}, 1fr)`,
           gridTemplateRows: `repeat(${boardSize}, 1fr)`,
-          gap: boardSize >= 5 ? 4 : 6,
+          gap: gridGap,
         }}
       >
         {habits.map((habit, i) => (
@@ -146,6 +172,7 @@ export function BingoPanel({
               showSkip && onToggleSkip ? () => onToggleSkip(i) : undefined
             }
             compact
+            dense={dense}
             isFree={freeSpace && freeIdx != null && i === freeIdx}
             isSkipped={skipSet.has(i)}
           />
@@ -158,11 +185,11 @@ export function BingoPanel({
           flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "center",
-          gap: 8,
-          paddingTop: 10,
-          paddingBottom: 4,
+          gap: dense ? 6 : 8,
+          paddingTop: dense ? 6 : 10,
+          paddingBottom: dense ? 2 : 4,
           flexShrink: 0,
-          minHeight: 44,
+          minHeight: dense ? 36 : 44,
         }}
       >
         <button
@@ -171,17 +198,17 @@ export function BingoPanel({
           style={{
             background: "#6aaa8a",
             border: "none",
-            borderRadius: 10,
-            fontSize: 13,
+            borderRadius: dense ? 8 : 10,
+            fontSize: dense ? 11 : 13,
             fontWeight: 800,
             color: "white",
             cursor: "pointer",
             fontFamily: "inherit",
-            padding: "10px 16px",
-            minHeight: 40,
+            padding: dense ? "7px 12px" : "10px 16px",
+            minHeight: dense ? 34 : 40,
           }}
         >
-          {PERIOD_LABEL[period]}のマスを編集
+          {dense ? "マス編集" : `${PERIOD_LABEL[period]}のマスを編集`}
         </button>
         <button
           type="button"
@@ -189,40 +216,29 @@ export function BingoPanel({
           style={{
             background: "none",
             border: "none",
-            fontSize: 12,
+            fontSize: dense ? 11 : 12,
             fontWeight: 700,
             color: "#8ec4a8",
             cursor: "pointer",
             fontFamily: "inherit",
             textDecoration: "underline",
             textUnderlineOffset: 3,
-            padding: "10px 8px",
+            padding: dense ? "6px 6px" : "10px 8px",
           }}
         >
           過去の盤
         </button>
-        {onShare && (
-          <button
-            type="button"
-            onClick={onShare}
+        {showSkip && (
+          <div
             style={{
-              background: "none",
-              border: "none",
-              fontSize: 12,
-              fontWeight: 700,
-              color: "#8ec4a8",
-              cursor: "pointer",
-              fontFamily: "inherit",
-              textDecoration: "underline",
-              textUnderlineOffset: 3,
-              padding: "10px 8px",
+              width: "100%",
+              textAlign: "center",
+              marginTop: dense ? 0 : 2,
+              fontSize: dense ? 9 : 10,
+              color: "#a8bfb4",
+              fontWeight: 600,
             }}
           >
-            画像で共有
-          </button>
-        )}
-        {showSkip && (
-          <div style={{ width: "100%", textAlign: "center", marginTop: 2, fontSize: 10, color: "#a8bfb4", fontWeight: 600 }}>
             長押しで「今日休み」
           </div>
         )}

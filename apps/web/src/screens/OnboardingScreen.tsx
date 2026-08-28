@@ -39,7 +39,7 @@ export function OnboardingScreen({
         display: "flex",
         flexDirection: "column",
         background: "linear-gradient(180deg, #e8f5ed 0%, #f7fbf8 40%, #ffffff 100%)",
-        padding: "28px 22px 24px",
+        padding: "calc(28px + var(--app-safe-top)) 22px 24px",
         minHeight: 0,
       }}
     >

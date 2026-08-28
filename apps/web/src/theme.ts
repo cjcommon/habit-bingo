@@ -27,11 +27,11 @@ export const ui = {
 
 export const styles = {
   headerBar: {
-    height: 54,
+    height: "calc(54px + var(--app-safe-top))",
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
-    padding: "0 6px 0 4px",
+    padding: "var(--app-safe-top) 6px 0 4px",
     background: ui.headerBg,
     borderBottom: `1px solid ${ui.border}`,
     flexShrink: 0,
@@ -97,8 +97,8 @@ export const styles = {
   phoneShell: {
     width: "100%",
     maxWidth: APP_MAX_WIDTH,
-    height: "100dvh",
-    maxHeight: "100dvh",
+    height: "var(--app-height, 100dvh)",
+    maxHeight: "var(--app-height, 100dvh)",
     margin: "0 auto",
     display: "flex",
     flexDirection: "column",
@@ -111,10 +111,12 @@ export const styles = {
       linear-gradient(175deg, var(--sage-50) 0%, #f4f9f5 55%, var(--sage-50) 100%)
     `,
     backgroundSize: "24px 24px, 100% 100%",
-    /* Keep bottom actions above home indicator + mobile browser footer */
-    paddingTop: "var(--app-safe-top)",
+    /* Keep bottom actions above home indicator + mobile browser / system footer */
+    // Header/footer safe areas are applied to their chrome, not the whole page.
+    paddingTop: 0,
     paddingBottom: "var(--app-pad-bottom)",
     paddingLeft: "var(--app-safe-left)",
     paddingRight: "var(--app-safe-right)",
+    boxSizing: "border-box",
   } as const,
 };

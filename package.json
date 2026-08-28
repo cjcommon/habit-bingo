@@ -21,7 +21,8 @@
     "store:assets": "node scripts/prepare-store-assets.mjs",
     "store:feature-graphic": "node scripts/generate-feature-graphic.mjs",
     "store:screenshots": "node store/capture-screenshots.mjs",
-    "store:screenshots:16x9": "node store/capture-screenshots-16x9.mjs"
+    "store:screenshots:16x9": "node store/capture-screenshots-16x9.mjs",
+    "store:video": "node store/capture-operation-video.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -1,4 +1,4 @@
-import { calcHabitStreak, type DayStat } from "@habit-bingo/utils";
+import type { DayStat } from "@habit-bingo/utils";
 import type { AchievementId, BoardSize } from "@habit-bingo/types";
 import {
   ACHIEVEMENT_DESC,
@@ -6,18 +6,11 @@ import {
   ACHIEVEMENT_LABEL,
   BOARD_SIZE,
   cellCount,
-  freeIndexFor,
-  HABIT_CATEGORY_COLOR,
 } from "@habit-bingo/types";
-import { HABIT_COLORS } from "../constants";
-import type { HabitCell } from "../lib/storage";
 import { ScreenHeader } from "../components/ScreenHeader";
 
 export function StatsScreen({
   dayStats,
-  dailyLog,
-  habits,
-  restDays,
   streak,
   boardSize = BOARD_SIZE,
   achievements = {},
@@ -25,9 +18,6 @@ export function StatsScreen({
   onBack,
 }: {
   dayStats: DayStat[];
-  dailyLog: Record<string, number[]>;
-  habits: HabitCell[];
-  restDays: string[];
   streak: number;
   boardSize?: BoardSize;
   achievements?: Partial<Record<AchievementId, string>>;
@@ -36,7 +26,6 @@ export function StatsScreen({
 }) {
   const maxCount = Math.max(1, ...dayStats.map((d) => (d.count < 0 ? 0 : d.count)));
   const total = cellCount(boardSize);
-  const freeIdx = freeIndexFor(boardSize);
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }}>
@@ -137,50 +126,6 @@ export function StatsScreen({
           })}
         </div>
 
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#253028", marginBottom: 8 }}>
-          マス別ストリーク（デイリー）
-        </div>
-        <div style={{ background: "white", borderRadius: 14, border: "1px solid #e4efe8" }}>
-          {habits.map((h, i) => {
-            if (freeIdx != null && i === freeIdx) return null;
-            const s = calcHabitStreak(dailyLog, i, restDays);
-            const color = h.category
-              ? HABIT_CATEGORY_COLOR[h.category]
-              : HABIT_COLORS[i % HABIT_COLORS.length];
-            return (
-              <div
-                key={i}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: "12px 16px",
-                  borderBottom: i < habits.length - 1 ? "1px solid #f2f8f4" : "none",
-                }}
-              >
-                <div
-                  style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: "50%",
-                    background: color,
-                  }}
-                />
-                <span style={{ flex: 1, fontSize: 14, fontWeight: 700, color: "#253028" }}>
-                  {h.label || `マス${i + 1}`}
-                  {h.note ? (
-                    <span style={{ display: "block", fontSize: 11, color: "#7a9182", fontWeight: 600 }}>
-                      {h.note}
-                    </span>
-                  ) : null}
-                </span>
-                <span style={{ fontSize: 13, fontWeight: 800, color: s > 0 ? "#e8714a" : "#a8bfb4" }}>
-                  {s > 0 ? `${s}日` : "—"}
-                </span>
-              </div>
-            );
-          })}
-        </div>
       </div>
     </div>
   );

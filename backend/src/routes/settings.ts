@@ -18,8 +18,8 @@ function validateUpsertSettingsRequest(
 
   const value = body as UpsertSettingsRequest;
   return (
-    (value.size === 3 || value.size === 4) &&
-    (value.resetMode === "monthly" || value.resetMode === "manual")
+    (value.size === 3 || value.size === 5) &&
+    value.resetMode === "monthly"
   );
 }
 

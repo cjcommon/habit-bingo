@@ -13,6 +13,7 @@ export function BingoCell({
   onClick,
   onLongPress,
   compact,
+  dense,
   isFree,
   isSkipped,
 }: {
@@ -24,6 +25,7 @@ export function BingoCell({
   onClick: () => void;
   onLongPress?: () => void;
   compact?: boolean;
+  dense?: boolean;
   isFree?: boolean;
   isSkipped?: boolean;
 }) {
@@ -36,6 +38,20 @@ export function BingoCell({
   const stampColor = catColor ?? "rgba(232,113,74,0.82)";
   const timer = useRef<number | null>(null);
   const locked = isFree || frozen || skipped;
+  const borderW = dense ? "1px" : "1.5px";
+  const borderColor = isFree
+    ? "#3c7259"
+    : skipped
+      ? "#e4d0a8"
+      : frozen
+        ? "#c5d0ca"
+        : catColor
+          ? catColor
+          : onReachLine && !stamped
+            ? "#8ec4a8"
+            : "#d4e8dc";
+  const labelSize = compact ? (dense ? 9 : 10) : 12;
+  const stampLabelSize = compact ? (dense ? 8 : 9) : 11;
 
   function clearTimer() {
     if (timer.current != null) {
@@ -70,20 +86,8 @@ export function BingoCell({
                 : onReachLine && !stamped
                   ? "linear-gradient(135deg, #f0f9f4, #e4f4ea)"
                   : "#ffffff",
-        border: `1.5px solid ${
-          isFree
-            ? "#3c7259"
-            : skipped
-              ? "#e4d0a8"
-              : frozen
-                ? "#c5d0ca"
-                : catColor
-                  ? catColor
-                  : onReachLine && !stamped
-                    ? "#8ec4a8"
-                    : "#d4e8dc"
-        }`,
-        borderRadius: compact ? 10 : 14,
+        border: `${borderW} solid ${borderColor}`,
+        borderRadius: compact ? (dense ? 7 : 10) : 14,
         cursor: locked ? "default" : "pointer",
         display: "flex",
         alignItems: "center",
@@ -101,7 +105,7 @@ export function BingoCell({
             left: 0,
             top: 0,
             bottom: 0,
-            width: 4,
+            width: dense ? 3 : 4,
             background: catColor,
           }}
         />
@@ -110,9 +114,9 @@ export function BingoCell({
         <div
           style={{
             position: "absolute",
-            top: 4,
-            left: 6,
-            fontSize: 8,
+            top: dense ? 2 : 4,
+            left: dense ? 4 : 6,
+            fontSize: dense ? 7 : 8,
             fontWeight: 800,
             color: skipped ? "#a67a32" : "#7a9182",
             zIndex: 3,
@@ -125,10 +129,10 @@ export function BingoCell({
         <div
           style={{
             position: "absolute",
-            top: 5,
-            right: 5,
-            width: 5,
-            height: 5,
+            top: dense ? 3 : 5,
+            right: dense ? 3 : 5,
+            width: dense ? 4 : 5,
+            height: dense ? 4 : 5,
             borderRadius: "50%",
             background: "#6aaa8a",
           }}
@@ -136,18 +140,18 @@ export function BingoCell({
       )}
       <span
         style={{
-          fontSize: compact ? 10 : 12,
+          fontSize: labelSize,
           fontWeight: 700,
           color: isFree ? "white" : stamped ? "rgba(37,48,40,0.28)" : "#3d5046",
           textAlign: "center",
-          lineHeight: 1.3,
-          padding: "2px 4px",
+          lineHeight: dense ? 1.2 : 1.3,
+          padding: dense ? "1px 2px" : "2px 4px",
           wordBreak: "break-all",
           zIndex: 1,
         }}
       >
         {habit}
-        {!isFree && cell.note && !stamped && !skipped && (
+        {!isFree && cell.note && !stamped && !skipped && !dense && (
           <span style={{ display: "block", fontSize: 8, fontWeight: 600, color: "#7a9182" }}>
             {cell.note}
           </span>
@@ -179,19 +183,19 @@ export function BingoCell({
         >
           <span
             style={{
-              fontSize: compact ? 9 : 11,
+              fontSize: stampLabelSize,
               fontWeight: 800,
               color: "rgba(255,255,255,0.95)",
               textAlign: "center",
               lineHeight: 1.2,
-              padding: "0 6px",
+              padding: dense ? "0 3px" : "0 6px",
               transform: `rotate(${-rot}deg)`,
               wordBreak: "break-all",
             }}
           >
             {cell.label}
           </span>
-          {cell.note && (
+          {cell.note && !dense && (
             <span
               style={{
                 fontSize: 8,
@@ -205,7 +209,7 @@ export function BingoCell({
           )}
           <span
             style={{
-              fontSize: 9,
+              fontSize: dense ? 8 : 9,
               fontWeight: 600,
               color: "rgba(255,255,255,0.7)",
               transform: `rotate(${-rot}deg)`,

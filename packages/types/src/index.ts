@@ -13,9 +13,9 @@ export const BOARD_SIZE = 3 as BoardSize;
 export const CELL_COUNT = 9;
 export const FREE_INDEX = 4;
 
-export type BoardSize = 3 | 4 | 5;
+export type BoardSize = 3 | 5;
 
-export const BOARD_SIZES: BoardSize[] = [3, 4, 5];
+export const BOARD_SIZES: BoardSize[] = [3, 5];
 
 export function cellCount(size: BoardSize): number {
   return size * size;
@@ -28,7 +28,7 @@ export function freeIndexFor(size: BoardSize): number | null {
 }
 
 export function isBoardSize(value: unknown): value is BoardSize {
-  return value === 3 || value === 4 || value === 5;
+  return value === 3 || value === 5;
 }
 
 export const MAX_BOARD_HISTORY = 36;
@@ -243,7 +243,8 @@ export interface ReminderSlot {
 
 export interface Settings {
   size: BoardSize;
-  resetMode: "monthly" | "manual";
+  /** 互換用。期間リセットは常に自動 */
+  resetMode: "monthly";
   reminders: Record<HabitPeriod, ReminderPref>;
   freeSpace: boolean;
   reachNotify: boolean;

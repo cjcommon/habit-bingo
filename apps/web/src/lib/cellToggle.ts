@@ -1,7 +1,12 @@
 import type { BoardSize, HabitPeriod } from "@habit-bingo/types";
 import { BOARD_SIZE, freeIndexFor } from "@habit-bingo/types";
-import { periodKey, toDateKey } from "@habit-bingo/utils";
-import type { HabitCell, HabitsByPeriod, StampsByPeriod } from "./storage";
+import { toDateKey } from "@habit-bingo/utils";
+import type {
+  CalendarStamp,
+  HabitCell,
+  HabitsByPeriod,
+  StampsByPeriod,
+} from "./storage";
 
 export function nextStampPress(
   cell: HabitCell | undefined,
@@ -32,7 +37,7 @@ export function setStampAt(
   period: HabitPeriod,
   index: number,
   on: boolean,
-  dateKey = periodKey(period),
+  dateKey = toDateKey(),
 ): StampsByPeriod {
   const current = { ...stamps[period] };
   if (on) current[index] = dateKey;
@@ -56,6 +61,22 @@ export function patchDailyLog(
   const next = { ...log };
   if (current.size === 0) delete next[day];
   else next[day] = [...current].sort((a, b) => a - b);
+  return next;
+}
+
+export function patchPeriodLog(
+  log: Record<string, CalendarStamp[]>,
+  day: string,
+  stamp: CalendarStamp,
+  on: boolean,
+): Record<string, CalendarStamp[]> {
+  const current = (log[day] ?? []).filter(
+    (item) => !(item.period === stamp.period && item.index === stamp.index),
+  );
+  if (on) current.push(stamp);
+  const next = { ...log };
+  if (current.length === 0) delete next[day];
+  else next[day] = current;
   return next;
 }
 

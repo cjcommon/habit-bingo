@@ -20,7 +20,7 @@ pnpm --filter @habit-bingo/web build
 
 echo "==> Capacitor sync (android)"
 cd "$WEB"
-pnpm exec cap sync android
+"$WEB/node_modules/.bin/cap" sync android
 
 echo "==> Build debug APK"
 cd "$ANDROID"

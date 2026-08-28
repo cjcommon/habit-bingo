@@ -61,6 +61,7 @@ curl http://localhost:3001/health
 ```bash
 pnpm icons:generate
 pnpm store:screenshots
+pnpm store:video              # プレゼン用操作動画（store/videos/）
 pnpm deploy:android          # debug APK
 pnpm keystore:android        # 要 ANDROID_KEYSTORE_PASSWORD
 pnpm deploy:android:aab      # 署名付き AAB

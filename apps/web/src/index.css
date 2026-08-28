@@ -76,12 +76,14 @@
 }
 
 :root {
-  --app-safe-top: env(safe-area-inset-top, 0px);
-  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
-  --app-safe-left: env(safe-area-inset-left, 0px);
-  --app-safe-right: env(safe-area-inset-right, 0px);
+  /* Capacitor 8+ injects --safe-area-inset-*; env() alone is wrong on older Android WebViews */
+  --app-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --app-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --app-safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --app-safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
   --app-vv-bottom: 0px;
   --app-pad-bottom: calc(var(--app-safe-bottom) + var(--app-vv-bottom));
+  --app-height: 100dvh;
 }
 
 *, *::before, *::after {
@@ -92,8 +94,9 @@
 html,
 body,
 #root {
-  height: 100%;
-  min-height: 100dvh;
+  height: var(--app-height, 100%);
+  max-height: var(--app-height, 100dvh);
+  min-height: 0;
   margin: 0;
   padding: 0;
   overflow: hidden;
@@ -143,6 +146,34 @@ input  { font-family: var(--font-jp); }
 @keyframes rotateSlow {
   from { transform: rotate(0deg); }
   to   { transform: rotate(360deg); }
+}
+
+@keyframes perfectGlow {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(255, 200, 120, 0.35)); }
+  50%      { filter: drop-shadow(0 0 22px rgba(255, 200, 120, 0.75)); }
+}
+
+@keyframes perfectTitle {
+  0%   { opacity: 0; transform: scale(0.82) translateY(10px); }
+  55%  { transform: scale(1.08) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes perfectRing {
+  0%   { opacity: 0.85; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.35); }
+}
+
+.celeb-perfect-board {
+  animation: perfectGlow 2.2s ease-in-out infinite;
+}
+
+.celeb-perfect-title {
+  animation: perfectTitle 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.celeb-perfect-ring {
+  animation: perfectRing 1.6s ease-out infinite;
 }
 
 .stamp-pop {
