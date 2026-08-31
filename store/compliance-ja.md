@@ -4,7 +4,7 @@
 パッケージ: `net.cosmojapan.habitbingo`  
 バージョン: `1.0.0`（versionCode 1）  
 事業者: 株式会社コスモジャパン / privacy@cosmo-japan.net  
-料金: **無料（広告・アプリ内課金なし）**
+料金: **無料（広告表示あり・アプリ内課金なし）**
 
 ## 年齢・コンテンツ
 
@@ -29,7 +29,7 @@
 |------------|------|------|------|
 | 氏名 / メール（Google） | ログイン時のみ | Google（Auth） | アカウント・同期 |
 | アプリ内コンテンツ（習慣・盤） | ログイン時クラウド保存 | いいえ（当社販売なし） | アプリ機能 |
-| デバイス ID / 広告 ID | なし（AdMob 未導入） | — | — |
+| デバイス ID / 広告 ID | AdMob SDK利用時に収集される場合あり | Google（広告配信） | 広告・不正防止 |
 | 位置情報 | なし | — | — |
 | 購入履歴 | なし | — | — |
 
@@ -43,10 +43,10 @@
 |--------|------|--------------|
 | Contact Info（Email） | App Functionality（ログイン時） | いいえ |
 | User Content（習慣記録） | App Functionality（同期時） | いいえ |
-| Device ID | なし | — |
-| Advertising Data | なし | — |
+| Device ID | Advertising / App Functionality（AdMob利用時） | いいえ |
+| Advertising Data | Advertising（AdMob利用時） | いいえ |
 
-Privacy Manifest（iOS）: 広告トラッキングなし。UserDefaults 利用理由のみ。
+Privacy Manifest（iOS）: iOS広告対応時にAdMobの必要な設定とトラッキング同意を追加する。
 
 ## アセット配置
 

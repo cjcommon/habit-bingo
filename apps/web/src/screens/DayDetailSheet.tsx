@@ -6,6 +6,8 @@ import type {
   HabitCell,
   PeriodGoalAchievements,
 } from "../lib/storage";
+import { mergeCalendarStamps } from "../lib/calendarProjection";
+import { PERIOD_COLOR, PERIOD_LABEL, PERIOD_ORDER } from "../lib/periodMeta";
 
 export function DayDetailSheet({
   dayKey: dk,
@@ -33,22 +35,8 @@ export function DayDetailSheet({
   const [, m, d] = dk.split("-");
   const weekDay = DAY_ABBR[new Date(dk).getDay()];
   const isRest = restDays.includes(dk);
-  const loggedStamps = [
-    ...(periodStamps ?? []),
-    ...indices
-      .filter(
-        (index) =>
-          !(periodStamps ?? []).some(
-            (stamp) => stamp.period === "daily" && stamp.index === index,
-          ),
-      )
-      .map((index) => ({
-        period: "daily" as const,
-        index,
-        label: habits[index]?.label ?? "",
-      })),
-  ];
-  const achievedGoals = (["daily", "weekly", "monthly"] as const)
+  const loggedStamps = mergeCalendarStamps(indices, periodStamps, habits);
+  const achievedGoals = PERIOD_ORDER
     .map((period) => ({
       period,
       achievement:
@@ -150,19 +138,11 @@ export function DayDetailSheet({
           <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
             {loggedStamps.map((stamp, stampIndex) => {
               const habit = stamp.period === "daily" ? habits[stamp.index] : undefined;
-              const periodLabel =
-                stamp.period === "daily"
-                  ? "デイリー"
-                  : stamp.period === "weekly"
-                    ? "ウィークリー"
-                    : "マンスリー";
               const color = habit?.category
                 ? HABIT_CATEGORY_COLOR[habit.category]
                 : stamp.period === "daily"
                   ? HABIT_COLORS[stamp.index % HABIT_COLORS.length]
-                  : stamp.period === "weekly"
-                    ? "#7090e0"
-                    : "#c4964a";
+                  : PERIOD_COLOR[stamp.period];
               return (
                 <div
                   key={`${stamp.period}-${stamp.index}-${stampIndex}`}
@@ -197,7 +177,7 @@ export function DayDetailSheet({
                         verticalAlign: "middle",
                       }}
                     >
-                      {periodLabel}
+                      {PERIOD_LABEL[stamp.period]}
                     </span>
                     {habit?.note ? (
                       <span style={{ display: "block", fontSize: 11, color: "#7a9182", fontWeight: 600 }}>

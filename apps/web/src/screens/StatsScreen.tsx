@@ -8,6 +8,7 @@ import {
   cellCount,
 } from "@habit-bingo/types";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { StatCard } from "../components/atoms";
 
 export function StatsScreen({
   dayStats,
@@ -68,23 +69,17 @@ export function StatsScreen({
           })}
         </div>
 
-        <div
-          style={{
-            background: "white",
-            borderRadius: 14,
-            border: "1px solid #e4efe8",
-            padding: "14px 16px",
-            marginBottom: 20,
-          }}
-        >
-          <div style={{ fontSize: 12, color: "#7a9182", fontWeight: 700 }}>連続日数</div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#e8714a", marginTop: 4 }}>
-            {streak}
-            <span style={{ fontSize: 14, color: "#7a9182", marginLeft: 4 }}>日</span>
-          </div>
-          <div style={{ fontSize: 11, color: "#7a9182", fontWeight: 600, marginTop: 6 }}>
-            累計ライン {lifetimeBingoLines}
-          </div>
+        <div style={{ marginBottom: 20 }}>
+          <StatCard
+            label="連続日数"
+            value={
+              <>
+                {streak}
+                <span style={{ fontSize: 14, color: "#7a9182", marginLeft: 4 }}>日</span>
+              </>
+            }
+            detail={`累計ライン ${lifetimeBingoLines}`}
+          />
         </div>
 
         <div style={{ fontSize: 13, fontWeight: 800, color: "#253028", marginBottom: 8 }}>

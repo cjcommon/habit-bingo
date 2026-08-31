@@ -8,23 +8,14 @@ import type {
   HabitCell,
   PeriodGoalAchievements,
 } from "../lib/storage";
-
-const PERIOD_ORDER = ["daily", "weekly", "monthly"] as const;
-const PERIOD_SHORT_LABEL = {
-  daily: "日",
-  weekly: "週",
-  monthly: "月",
-} as const;
-const PERIOD_LABEL = {
-  daily: "デイリー",
-  weekly: "ウィークリー",
-  monthly: "マンスリー",
-} as const;
-const PERIOD_GOAL_COLOR = {
-  daily: "#3c7259",
-  weekly: "#4f70b5",
-  monthly: "#a67a32",
-} as const;
+import { countCalendarPeriods, mergeCalendarStamps } from "../lib/calendarProjection";
+import {
+  PERIOD_COLOR,
+  PERIOD_GOAL_COLOR,
+  PERIOD_LABEL,
+  PERIOD_ORDER,
+  PERIOD_SHORT_LABEL,
+} from "../lib/periodMeta";
 
 export function CompactCalendar({
   year,
@@ -155,26 +146,8 @@ export function CompactCalendar({
           if (!day) return <div key={`e${ci}`} />;
           const key = mkKey(day);
           const indices = dailyLog[key] ?? [];
-          const periodEntries = periodLog[key] ?? [];
-          const logged = [
-            ...periodEntries,
-            ...indices
-              .filter(
-                (index) =>
-                  !periodEntries.some(
-                    (stamp) => stamp.period === "daily" && stamp.index === index,
-                  ),
-              )
-              .map((index) => ({
-                period: "daily" as const,
-                index,
-                label: habits[index]?.label ?? "",
-              })),
-          ];
-          const periodCounts = logged.reduce((counts, stamp) => {
-            counts[stamp.period] += 1;
-            return counts;
-          }, { daily: 0, weekly: 0, monthly: 0 } as Record<CalendarStamp["period"], number>);
+          const logged = mergeCalendarStamps(indices, periodLog[key], habits);
+          const periodCounts = countCalendarPeriods(logged);
           const loggedPeriods = PERIOD_ORDER.filter(
             (period) => periodCounts[period],
           );
@@ -254,12 +227,6 @@ export function CompactCalendar({
                   <div style={{ width: 4, height: 4, borderRadius: "50%", background: "#c4964a" }} />
                 ) : loggedPeriods.length > 0 ? (
                   loggedPeriods.map((period) => {
-                    const color =
-                      period === "daily"
-                        ? "#6aaa8a"
-                        : period === "weekly"
-                          ? "#7090e0"
-                          : "#c4964a";
                     return (
                       <span
                         key={period}
@@ -269,11 +236,11 @@ export function CompactCalendar({
                           fontWeight: 800,
                           padding: "1px 2px",
                           borderRadius: 3,
-                          background: color,
+                          background: PERIOD_COLOR[period],
                           color: "white",
                         }}
                       >
-                        {period === "daily" ? "日" : period === "weekly" ? "週" : "月"}
+                        {PERIOD_SHORT_LABEL[period]}
                         {periodCounts[period] > 1 ? periodCounts[period] : ""}
                       </span>
                     );

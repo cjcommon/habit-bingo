@@ -9,6 +9,7 @@ import type {
 import { ACHIEVEMENT_LABEL } from "@habit-bingo/types";
 import { completedLines, fmtMonthJp, isAllLinesComplete, newlyCompletedLines, reachLines } from "@habit-bingo/utils";
 import { sendReachNotification } from "../lib/reminders";
+import { maybeShowBingoInterstitial } from "../lib/ads";
 import { visibleStamps } from "../lib/bingo";
 import {
   nextStampPress,
@@ -256,6 +257,11 @@ export function HomeScreen({
     if (period === "daily") {
       setDailyLog((prev) => patchDailyLog(prev, dayKey, i, nextOn, freeSpace, boardSize));
     }
+  }
+
+  function dismissCelebration() {
+    setCeleb(null);
+    void maybeShowBingoInterstitial();
   }
 
   const denseBoard = boardSize >= 5;
@@ -536,8 +542,8 @@ export function HomeScreen({
           boardSize={boardSize}
           perfect={celeb.perfect}
           allLines={celeb.allLines}
-          onCalendar={() => setCeleb(null)}
-          onDismiss={() => setCeleb(null)}
+          onCalendar={dismissCelebration}
+          onDismiss={dismissCelebration}
         />
       )}
     </div>

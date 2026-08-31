@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { PERIOD_LABEL } from "@habit-bingo/types";
 import { useHabitBingo } from "./lib/useHabitBingo";
 import { usePwaInstall } from "./lib/pwaInstall";
 import { useViewportSafeArea } from "./lib/useViewportSafeArea";
+import { adsAvailable, initializeAds, showRewardedShuffle } from "./lib/ads";
 import { shareBoardImage } from "./lib/shareBoard";
 import { visibleStamps } from "./lib/bingo";
 import { styles } from "./theme";
@@ -20,6 +22,10 @@ export default function App() {
   useViewportSafeArea();
   const app = useHabitBingo();
   const pwa = usePwaInstall();
+
+  useEffect(() => {
+    void initializeAds();
+  }, []);
 
   async function shareCurrentBoard(opts?: { highlightLine?: number[]; title?: string }) {
     try {
@@ -187,6 +193,7 @@ export default function App() {
           userTemplates={app.userTemplates}
           onSaveTemplate={app.saveTemplate}
           onDeleteTemplate={app.deleteTemplate}
+          onRewardedShuffle={adsAvailable ? showRewardedShuffle : undefined}
           onSave={(h) => {
             app.setHabitsByPeriod((prev) => ({ ...prev, [app.period]: h }));
             app.setScreen("home");

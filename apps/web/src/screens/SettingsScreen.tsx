@@ -17,6 +17,7 @@ import { requestNotifyPermission } from "../lib/reminders";
 import { APP_VERSION } from "../version";
 import { ScreenHeader } from "../components/ScreenHeader";
 import { Toggle } from "../components/Toggle";
+import { SectionLabel, SettingRow } from "../components/atoms";
 import type { ProfileRecord } from "../lib/storage";
 
 const WEEKLY_MONTHLY = PERIODS.filter((p) => p !== "daily");
@@ -116,15 +117,6 @@ export function SettingsScreen({
     });
   }
 
-  const rowStyle = (withBorder: boolean): CSSProperties => ({
-    background: "white",
-    display: "flex",
-    alignItems: "center",
-    padding: "14px 20px",
-    gap: 14,
-    ...(withBorder ? { borderTop: "1px solid #f2f8f4" } : {}),
-  });
-
   const otherBtnStyle = (last = false): CSSProperties => ({
     width: "100%",
     textAlign: "left",
@@ -154,9 +146,7 @@ export function SettingsScreen({
     <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minHeight: 0 }}>
       <ScreenHeader title="設定" onBack={onBack} />
       <div style={{ flex: 1, overflowY: "auto", minHeight: 0, paddingBottom: 8 }}>
-        <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
-          端末同期
-        </div>
+        <SectionLabel>端末同期</SectionLabel>
         <div style={{ background: "white", padding: "14px 20px 16px" }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>
             {userEmail ? userEmail : "Googleアカウントでログイン"}
@@ -198,17 +188,15 @@ export function SettingsScreen({
           )}
         </div>
 
-        <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
-          プロファイル
-        </div>
+        <SectionLabel>プロファイル</SectionLabel>
         <div style={{ background: "white" }}>
           {profiles.map((p, i) => {
             const active = p.id === activeProfileId;
             return (
-              <div
+              <SettingRow
                 key={p.id}
+                withBorder={i > 0}
                 style={{
-                  ...rowStyle(i > 0),
                   flexDirection: "column",
                   alignItems: "stretch",
                   gap: 8,
@@ -275,7 +263,7 @@ export function SettingsScreen({
                     削除
                   </button>
                 </div>
-              </div>
+              </SettingRow>
             );
           })}
           <button
@@ -297,10 +285,8 @@ export function SettingsScreen({
           家族や用途ごとに盤・カレンダーを分けて使えます。同期時は全プロファイルがクラウドに保存されます。
         </div>
 
-        <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
-          動作
-        </div>
-        <div style={rowStyle(false)}>
+        <SectionLabel>動作</SectionLabel>
+        <SettingRow>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>盤サイズ</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
@@ -329,15 +315,15 @@ export function SettingsScreen({
               </button>
             ))}
           </div>
-        </div>
-        <div style={rowStyle(true)}>
+        </SettingRow>
+        <SettingRow withBorder>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>難易度</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
               フリーマスの有無と目標ライン数で差をつけます
             </div>
           </div>
-        </div>
+        </SettingRow>
         <div
           style={{
             background: "white",
@@ -385,7 +371,7 @@ export function SettingsScreen({
             </span>
           )}
         </div>
-        <div style={rowStyle(true)}>
+        <SettingRow withBorder>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>フリーマス</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
@@ -396,8 +382,8 @@ export function SettingsScreen({
             on={settings.freeSpace}
             onToggle={() => onChange({ ...settings, freeSpace: !settings.freeSpace })}
           />
-        </div>
-        <div style={rowStyle(true)}>
+        </SettingRow>
+        <SettingRow withBorder>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>リーチ通知</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
@@ -417,8 +403,8 @@ export function SettingsScreen({
               onChange({ ...settings, reachNotify: !settings.reachNotify });
             }}
           />
-        </div>
-        <div style={rowStyle(true)}>
+        </SettingRow>
+        <SettingRow withBorder>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>週初め</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
@@ -456,8 +442,8 @@ export function SettingsScreen({
               </button>
             ))}
           </div>
-        </div>
-        <div style={rowStyle(true)}>
+        </SettingRow>
+        <SettingRow withBorder>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>目標ライン数</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
@@ -488,8 +474,8 @@ export function SettingsScreen({
               textAlign: "center",
             }}
           />
-        </div>
-        <div style={rowStyle(true)}>
+        </SettingRow>
+        <SettingRow withBorder>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>効果音</div>
             <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
@@ -502,9 +488,9 @@ export function SettingsScreen({
               onChange({ ...settings, feedbackSound: !settings.feedbackSound })
             }
           />
-        </div>
+        </SettingRow>
         {canUseHaptic() && (
-          <div style={rowStyle(true)}>
+          <SettingRow withBorder>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: "#253028" }}>バイブ</div>
               <div style={{ fontSize: 11, color: "#7a9182", marginTop: 1 }}>
@@ -517,12 +503,10 @@ export function SettingsScreen({
                 onChange({ ...settings, feedbackHaptic: !settings.feedbackHaptic })
               }
             />
-          </div>
+          </SettingRow>
         )}
 
-        <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
-          テーマ
-        </div>
+        <SectionLabel>テーマ</SectionLabel>
         <div style={{ background: "white", padding: "14px 20px", display: "flex", gap: 10 }}>
           {THEME_OPTIONS.map((opt) => (
             <button
@@ -542,9 +526,7 @@ export function SettingsScreen({
           ))}
         </div>
 
-        <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
-          その他
-        </div>
+        <SectionLabel>その他</SectionLabel>
         <div style={{ background: "white" }}>
           <button type="button" onClick={onHistory} style={otherBtnStyle()}>
             {otherLabel("過去の盤を見る", "保存した盤を確認・復元します")}
@@ -592,9 +574,7 @@ export function SettingsScreen({
           今日の盤はホーム画面に追加してウィジェット代わりに使えます。OS標準ウィジェットはアプリ化後に対応予定です。
         </div>
 
-        <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#a8bfb4" }}>
-          リマインダー
-        </div>
+        <SectionLabel>リマインダー</SectionLabel>
         <div style={{ background: "white" }}>
           <div
             style={{
@@ -741,9 +721,7 @@ export function SettingsScreen({
           アプリを開いているとき、または次回起動時に通知します。端末のバックグラウンド通知はネイティブ化後に対応予定です。
         </div>
 
-        <div style={{ padding: "18px 20px 8px", fontSize: 11, fontWeight: 800, color: "#c85834" }}>
-          データ削除
-        </div>
+        <SectionLabel tone="danger">データ削除</SectionLabel>
         <div style={{ background: "white" }}>
           <button type="button" onClick={onClearLocal} style={{ ...otherBtnStyle(), color: "#c85834" }}>
             端末データを全消去

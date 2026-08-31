@@ -4,4 +4,6 @@
     <string name="title_activity_main">習慣ビンゴ</string>
     <string name="package_name">net.cosmojapan.habitbingo</string>
     <string name="custom_url_scheme">net.cosmojapan.habitbingo</string>
+    <!-- Google-provided test App ID. Replace before releasing production ads. -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 </resources>

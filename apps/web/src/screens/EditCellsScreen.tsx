@@ -23,6 +23,7 @@ export function EditCellsScreen({
   userTemplates,
   onSaveTemplate,
   onDeleteTemplate,
+  onRewardedShuffle,
 }: {
   period: HabitPeriod;
   habits: HabitCell[];
@@ -33,12 +34,14 @@ export function EditCellsScreen({
   userTemplates: UserTemplate[];
   onSaveTemplate: (name: string, cells: HabitCell[]) => void;
   onDeleteTemplate: (id: string) => void;
+  onRewardedShuffle?: () => Promise<boolean>;
 }) {
   const freeIdx = freeIndexFor(boardSize);
   const [draft, setDraft] = useState<HabitCell[]>(habits.map((h) => ({ ...h })));
   const [showTpl, setShowTpl] = useState(false);
   const [naming, setNaming] = useState(false);
   const [tplName, setTplName] = useState("");
+  const [rewardingShuffle, setRewardingShuffle] = useState(false);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -73,6 +76,21 @@ export function EditCellsScreen({
       next[index] = shuffled[i];
     });
     return next;
+  }
+
+  async function rewardShuffle() {
+    if (!onRewardedShuffle || rewardingShuffle) return;
+    setRewardingShuffle(true);
+    try {
+      const rewarded = await onRewardedShuffle();
+      if (rewarded) {
+        onSave(shuffledDraft());
+      } else {
+        window.alert("広告を最後まで視聴できなかったため、シャッフルしていません。");
+      }
+    } finally {
+      setRewardingShuffle(false);
+    }
   }
 
   function isFreeCell(i: number) {
@@ -183,6 +201,29 @@ export function EditCellsScreen({
           >
             盤をシャッフルして保存
           </button>
+          {onRewardedShuffle && (
+            <button
+              type="button"
+              onClick={() => void rewardShuffle()}
+              disabled={rewardingShuffle}
+              style={{
+                flex: "1 1 140px",
+                minHeight: 42,
+                padding: "9px 10px",
+                border: "1px solid #e4d0a8",
+                borderRadius: 10,
+                background: rewardingShuffle ? "#fbf6ee" : "white",
+                color: "#a67a32",
+                fontWeight: 800,
+                fontSize: 12,
+                lineHeight: 1.3,
+                fontFamily: "inherit",
+                cursor: rewardingShuffle ? "default" : "pointer",
+              }}
+            >
+              {rewardingShuffle ? "広告を準備中…" : "広告を見て追加シャッフル"}
+            </button>
+          )}
         </div>
         <div style={{ padding: "12px 16px", borderBottom: "1px solid #eef5f1" }}>
           <button

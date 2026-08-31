@@ -22,13 +22,18 @@
     "store:feature-graphic": "node scripts/generate-feature-graphic.mjs",
     "store:screenshots": "node store/capture-screenshots.mjs",
     "store:screenshots:16x9": "node store/capture-screenshots-16x9.mjs",
-    "store:video": "node store/capture-operation-video.mjs"
+    "store:video": "node store/capture-operation-video.mjs",
+    "test": "vitest run",
+    "typecheck:web": "pnpm --filter @habit-bingo/web exec tsc --noEmit",
+    "typecheck:api": "pnpm --filter @habit-bingo/api exec tsc --noEmit",
+    "check": "pnpm test && pnpm typecheck:web && pnpm typecheck:api && pnpm build"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
     "playwright": "^1.62.1",
-    "sharp": "^0.35.3"
+    "sharp": "^0.35.3",
+    "vitest": "^4.1.11"
   }
 }

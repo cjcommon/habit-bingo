@@ -16,6 +16,7 @@
     "cap:add:ios": "cap add ios"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^8.1.0",
     "@capacitor/app": "^8.1.1",
     "@capacitor/core": "^8.5.0",
     "@habit-bingo/types": "workspace:*",

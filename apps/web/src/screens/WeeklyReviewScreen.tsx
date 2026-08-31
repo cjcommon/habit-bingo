@@ -2,6 +2,7 @@ import type { DayStat } from "@habit-bingo/utils";
 import { HABIT_CATEGORY_COLOR, HABIT_CATEGORY_LABEL, type HabitCategoryId } from "@habit-bingo/types";
 import type { HabitCell } from "../lib/storage";
 import { ScreenHeader } from "../components/ScreenHeader";
+import { StatCard } from "../components/atoms";
 
 export function WeeklyReviewScreen({
   weekStats,
@@ -169,22 +170,6 @@ export function WeeklyReviewScreen({
               : "少し空いた日があります。無理のないペースで大丈夫です。"}
         </div>
       </div>
-    </div>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div
-      style={{
-        background: "white",
-        borderRadius: 14,
-        border: "1px solid #e4efe8",
-        padding: "12px 14px",
-      }}
-    >
-      <div style={{ fontSize: 11, color: "#7a9182", fontWeight: 700 }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 800, color: "#253028", marginTop: 4 }}>{value}</div>
     </div>
   );
 }
